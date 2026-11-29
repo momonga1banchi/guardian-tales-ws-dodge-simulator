@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Guardian Tales — デイジー WS 回避シミュレーター</title>
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=0.3.0" />
+    <link rel="stylesheet" href="./styles.css?v=0.4.0" />
   </head>
   <body>
     <div id="app" class="app-shell">
@@ -46,7 +46,7 @@
                 <div class="gt-score-box">
                   <span class="gt-score-label">回避率</span>
                   <strong id="hud-rate" class="gt-score-val">0%</strong>
-                  <span id="app-version" class="version-badge" title="アプリバージョン">v0.3.0</span>
+                  <span id="app-version" class="version-badge" title="アプリバージョン">v0.4.0</span>
                 </div>
                 <div class="gt-quick-bar">
                   <select id="select-move-mode-top" class="gt-mini-select" title="移動方向モード">
@@ -94,13 +94,24 @@
               </div>
             </header>
 
-            <!-- Recent Dodge History Strip (Floating subtle badges bottom-center) -->
-            <div id="history-strip" class="history-float" aria-label="直近の回避結果"></div>
+            <!-- Recent Dodge History Strip + Network Latency (Bottom Center like GT) -->
+            <div class="bottom-info-stack">
+              <div id="history-strip" class="history-float" aria-label="直近の回避結果"></div>
+              <div id="bottom-lag-readout" class="bottom-lag-readout">ネットワーク遅延時間: 80ms</div>
+            </div>
 
-            <!-- Guardian Tales Style Touch Controls Overlay -->
+            <!-- Layout Edit Mode Banner -->
+            <div id="layout-edit-banner" class="layout-edit-banner">
+              <span>✋ パッド・ボタンをドラッグして配置調整（透過度・サイズも設定可）</span>
+              <div class="layout-edit-actions">
+                <button id="btn-layout-reset-inline" class="btn btn-xs">初期配置</button>
+                <button id="btn-layout-done" class="btn btn-primary btn-xs">完了</button>
+              </div>
+            </div>
+
+            <!-- Guardian Tales Style Fixed Touch Controls Overlay (Customizable Position & Opacity) -->
             <div id="touch-overlay" class="touch-overlay" aria-label="タッチ操作パッド">
-              <!-- Bottom-Left: Virtual D-Pad / Joystick -->
-              <div id="joy-zone" class="joy-zone">
+              <div id="joy-zone" class="joy-zone pad-draggable" data-pad-key="joy">
                 <div id="joy-base" class="joy-base">
                   <span class="joy-arrow up">▲</span>
                   <span class="joy-arrow down">▼</span>
@@ -111,25 +122,34 @@
                 <span class="joy-hint">MOVE</span>
               </div>
 
-              <!-- Bottom-Right: Guardian Tales Arc Button Layout -->
-              <div class="gt-action-arc">
-                <!-- Upper button: Trigger Enemy WS immediately for drill -->
-                <button id="touch-force-ws" class="gt-pad-btn gt-pad-ws" title="デイジーに即WSを発動させる (F)">
-                  <span class="pad-icon">❄</span>
-                  <span class="pad-label">即WS</span>
-                </button>
-                <!-- Left of Attack: DASH (Run button, matches GT bottom-right layout) -->
-                <button id="touch-dash" class="gt-pad-btn gt-pad-dash">
-                  <span class="pad-icon">⚡</span>
-                  <span class="pad-label">DASH</span>
-                </button>
-                <!-- Main Bottom-Right: ATK (Hold to simulate attack movement slowdown) -->
-                <button id="touch-atk" class="gt-pad-btn gt-pad-atk">
-                  <span class="pad-icon">⚔</span>
-                  <span class="pad-label">ATK</span>
-                  <span class="pad-sub">減速</span>
-                </button>
-              </div>
+              <button
+                id="touch-dash"
+                class="gt-pad-btn gt-pad-dash pad-draggable"
+                data-pad-key="dash"
+              >
+                <span class="pad-icon">⚡</span>
+                <span class="pad-label">DASH</span>
+              </button>
+
+              <button
+                id="touch-atk"
+                class="gt-pad-btn gt-pad-atk pad-draggable"
+                data-pad-key="atk"
+              >
+                <span class="pad-icon">⚔</span>
+                <span class="pad-label">ATK</span>
+                <span class="pad-sub">減速</span>
+              </button>
+
+              <button
+                id="touch-force-ws"
+                class="gt-pad-btn gt-pad-ws pad-draggable"
+                data-pad-key="ws"
+                title="デイジーに即WSを発動させる (F)"
+              >
+                <span class="pad-icon">❄</span>
+                <span class="pad-label">即WS</span>
+              </button>
             </div>
 
             <!-- Portrait Mobile Prompt Overlay -->
@@ -193,6 +213,27 @@
                   <option value="free">全方向（360度アナログ）</option>
                 </select>
               </label>
+
+              <label class="field-select">
+                <span>カメラ表示</span>
+                <select id="select-camera-mode">
+                  <option value="follow">実機追従カメラ（横画面いっぱい）</option>
+                  <option value="overview">マップ全体俯瞰カメラ</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="panel-group">
+              <h3>操作パッド配置・透過度・ズーム</h3>
+              <div id="sliders-camera-pad" class="slider-list"></div>
+              <div class="toggle-grid mt-6">
+                <label class="toggle-item"><input type="checkbox" data-key="touchFixedPad" /> 移動パッド固定配置</label>
+                <label class="toggle-item"><input type="checkbox" id="chk-dash-toggle" /> タッチDASHトグル化</label>
+              </div>
+              <div class="json-actions mt-6">
+                <button id="btn-edit-layout" class="btn btn-primary">✋ ボタン配置をドラッグ調整</button>
+                <button id="btn-reset-layout" class="btn">配置リセット</button>
+              </div>
             </div>
 
             <div class="panel-group">
@@ -205,7 +246,6 @@
                 <label class="toggle-item"><input type="checkbox" data-key="showTrails" /> 移動軌跡</label>
                 <label class="toggle-item"><input type="checkbox" data-key="aiAutoCast" /> AI自動発動</label>
                 <label class="toggle-item"><input type="checkbox" data-key="soundEnabled" /> 効果音 (SE)</label>
-                <label class="toggle-item"><input type="checkbox" id="chk-dash-toggle" /> タッチDASHトグル化</label>
               </div>
             </div>
 
@@ -258,6 +298,6 @@
       </main>
     </div>
 
-    <script type="module" src="./src/main.js?v=0.3.0"></script>
+    <script type="module" src="./src/main.js?v=0.4.0"></script>
   </body>
 </html>

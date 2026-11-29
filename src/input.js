@@ -30,15 +30,17 @@ export class InputManager {
   constructor(callbacks = {}) {
     this.callbacks = callbacks;
     this.keys = new Set();
-    this.directionKeyOrder = []; // Most recently pressed direction keys for crisp 4-way keyboard control
+    this.directionKeyOrder = [];
     this.moveDirectionMode = '8way'; // 'free' | '8way' | '4way'
+    this.fixedPad = true; // Fixed pad on map (matches Guardian Tales default)
+    this.layoutEditMode = false;
 
     // Virtual joystick state (touch/pointer)
     this.joyPointerId = null;
     this.joyOriginX = 0;
     this.joyOriginY = 0;
-    this.joyX = 0; // -1..1
-    this.joyY = 0; // -1..1
+    this.joyX = 0;
+    this.joyY = 0;
     this.joyMaxRadius = 46;
     this.joyDeadzone = 7;
 
@@ -62,6 +64,18 @@ export class InputManager {
     }
   }
 
+  setFixedPad(fixed) {
+    this.fixedPad = Boolean(fixed);
+    this.resetTouch();
+  }
+
+  setLayoutEditMode(enabled) {
+    this.layoutEditMode = Boolean(enabled);
+    if (this.layoutEditMode) {
+      this.resetTouch();
+    }
+  }
+
   syncJoystickModeClass() {
     if (!this.joyBaseEl) return;
     this.joyBaseEl.classList.remove('mode-free', 'mode-8way', 'mode-4way');
@@ -70,7 +84,7 @@ export class InputManager {
 
   bindKeyboard() {
     window.addEventListener('keydown', (e) => {
-      if (this.isTypingInInput(e.target)) return;
+      if (this.isTypingInInput(e.target) || this.layoutEditMode) return;
       const code = e.code;
 
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
@@ -109,6 +123,32 @@ export class InputManager {
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   }
 
+  applyJoyDelta(dx, dy) {
+    const dist = Math.hypot(dx, dy);
+    if (dist <= this.joyDeadzone) {
+      this.joyX = 0;
+      this.joyY = 0;
+      this.updateJoystickVisual(dx * 0.45, dy * 0.45, true);
+      return;
+    }
+
+    const clamped = Math.min(dist, this.joyMaxRadius);
+    const angle = Math.atan2(dy, dx);
+    const rawX = (Math.cos(angle) * clamped) / this.joyMaxRadius;
+    const rawY = (Math.sin(angle) * clamped) / this.joyMaxRadius;
+    const snapped = snapVector(rawX, rawY, this.moveDirectionMode);
+
+    this.joyX = snapped.x;
+    this.joyY = snapped.y;
+
+    if (this.moveDirectionMode === 'free') {
+      this.updateJoystickVisual(rawX * this.joyMaxRadius, rawY * this.joyMaxRadius, true);
+    } else {
+      const visualRadius = Math.max(clamped, this.joyMaxRadius * 0.72);
+      this.updateJoystickVisual(snapped.x * visualRadius, snapped.y * visualRadius, true);
+    }
+  }
+
   bindTouchControls({ joyZone, joyBase, joyKnob, dashBtn, attackBtn, forceWsBtn }) {
     this.joyZoneEl = joyZone;
     this.joyBaseEl = joyBase;
@@ -117,50 +157,34 @@ export class InputManager {
 
     if (joyZone) {
       joyZone.addEventListener('pointerdown', (e) => {
-        if (this.joyPointerId !== null) return;
+        if (this.layoutEditMode || this.joyPointerId !== null) return;
         e.preventDefault();
         joyZone.setPointerCapture(e.pointerId);
         this.joyPointerId = e.pointerId;
         const rect = joyZone.getBoundingClientRect();
-        this.joyOriginX = e.clientX - rect.left;
-        this.joyOriginY = e.clientY - rect.top;
-        this.joyX = 0;
-        this.joyY = 0;
-        this.updateJoystickVisual(0, 0, true);
+
+        if (this.fixedPad) {
+          this.joyOriginX = rect.width / 2;
+          this.joyOriginY = rect.height / 2;
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          this.applyJoyDelta(cx - this.joyOriginX, cy - this.joyOriginY);
+        } else {
+          this.joyOriginX = e.clientX - rect.left;
+          this.joyOriginY = e.clientY - rect.top;
+          this.joyX = 0;
+          this.joyY = 0;
+          this.updateJoystickVisual(0, 0, true);
+        }
       });
 
       joyZone.addEventListener('pointermove', (e) => {
-        if (e.pointerId !== this.joyPointerId) return;
+        if (this.layoutEditMode || e.pointerId !== this.joyPointerId) return;
         e.preventDefault();
         const rect = joyZone.getBoundingClientRect();
         const cx = e.clientX - rect.left;
         const cy = e.clientY - rect.top;
-        const dx = cx - this.joyOriginX;
-        const dy = cy - this.joyOriginY;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist <= this.joyDeadzone) {
-          this.joyX = 0;
-          this.joyY = 0;
-          this.updateJoystickVisual(dx * 0.5, dy * 0.5, true);
-          return;
-        }
-
-        const clamped = Math.min(dist, this.joyMaxRadius);
-        const angle = Math.atan2(dy, dx);
-        const rawX = (Math.cos(angle) * clamped) / this.joyMaxRadius;
-        const rawY = (Math.sin(angle) * clamped) / this.joyMaxRadius;
-        const snapped = snapVector(rawX, rawY, this.moveDirectionMode);
-
-        this.joyX = snapped.x;
-        this.joyY = snapped.y;
-
-        if (this.moveDirectionMode === 'free') {
-          this.updateJoystickVisual(rawX * this.joyMaxRadius, rawY * this.joyMaxRadius, true);
-        } else {
-          const visualRadius = Math.max(clamped, this.joyMaxRadius * 0.72);
-          this.updateJoystickVisual(snapped.x * visualRadius, snapped.y * visualRadius, true);
-        }
+        this.applyJoyDelta(cx - this.joyOriginX, cy - this.joyOriginY);
       });
 
       const endJoy = (e) => {
@@ -177,6 +201,7 @@ export class InputManager {
 
     if (dashBtn) {
       dashBtn.addEventListener('pointerdown', (e) => {
+        if (this.layoutEditMode) return;
         e.preventDefault();
         dashBtn.setPointerCapture(e.pointerId);
         if (this.dashToggleMode) {
@@ -199,6 +224,7 @@ export class InputManager {
 
     if (attackBtn) {
       attackBtn.addEventListener('pointerdown', (e) => {
+        if (this.layoutEditMode) return;
         e.preventDefault();
         attackBtn.setPointerCapture(e.pointerId);
         this.touchAttack = true;
@@ -214,6 +240,7 @@ export class InputManager {
 
     if (forceWsBtn) {
       forceWsBtn.addEventListener('pointerdown', (e) => {
+        if (this.layoutEditMode) return;
         e.preventDefault();
         if (this.callbacks.onForceCast) this.callbacks.onForceCast();
       });
@@ -230,8 +257,13 @@ export class InputManager {
     if (!this.joyBaseEl || !this.joyKnobEl) return;
     if (active) {
       this.joyBaseEl.classList.add('active');
-      this.joyBaseEl.style.left = `${this.joyOriginX}px`;
-      this.joyBaseEl.style.top = `${this.joyOriginY}px`;
+      if (this.fixedPad) {
+        this.joyBaseEl.style.left = '50%';
+        this.joyBaseEl.style.top = '50%';
+      } else {
+        this.joyBaseEl.style.left = `${this.joyOriginX}px`;
+        this.joyBaseEl.style.top = `${this.joyOriginY}px`;
+      }
       this.joyKnobEl.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px))`;
     } else {
       this.joyBaseEl.classList.remove('active');
@@ -252,7 +284,6 @@ export class InputManager {
 
   getKeyboardMoveVector() {
     if (this.moveDirectionMode === '4way') {
-      // Last-key priority for crisp 4-way cardinal movement
       for (let i = this.directionKeyOrder.length - 1; i >= 0; i--) {
         const code = this.directionKeyOrder[i];
         if (this.keys.has(code) && DIRECTION_KEY_MAP[code]) {
@@ -275,6 +306,10 @@ export class InputManager {
   }
 
   getState() {
+    if (this.layoutEditMode) {
+      return { moveX: 0, moveY: 0, dash: false, attack: false };
+    }
+
     const kb = this.getKeyboardMoveVector();
     let moveX = kb.x;
     let moveY = kb.y;

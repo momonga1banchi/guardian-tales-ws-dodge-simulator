@@ -1,61 +1,85 @@
-export const APP_VERSION = 'v0.3.0';
+export const APP_VERSION = 'v0.4.0';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
 export const ARENA_MAPS = {
   fourPillars: {
     id: 'fourPillars',
-    name: '4本柱アリーナ（定番）',
-    width: 14,
-    height: 11,
-    playerSpawn: { x: 3.2, y: 5.5 },
-    daisySpawn: { x: 10.8, y: 5.5 },
+    name: '4本柱アリーナ（実機準拠・広大）',
+    width: 22,
+    height: 16,
+    carpet: { x: 5, y: 3.5, w: 12, h: 9 },
+    playerSpawn: { x: 4.5, y: 8.0 },
+    daisySpawn: { x: 14.5, y: 8.0 },
     obstacles: [
-      { x: 4.0, y: 2.5, w: 1.5, h: 1.5 },
-      { x: 8.5, y: 2.5, w: 1.5, h: 1.5 },
-      { x: 4.0, y: 7.0, w: 1.5, h: 1.5 },
-      { x: 8.5, y: 7.0, w: 1.5, h: 1.5 },
+      { x: 6.5, y: 4.75, w: 1.4, h: 1.4 },
+      { x: 14.1, y: 4.75, w: 1.4, h: 1.4 },
+      { x: 6.5, y: 9.85, w: 1.4, h: 1.4 },
+      { x: 14.1, y: 9.85, w: 1.4, h: 1.4 },
     ],
   },
   openArena: {
     id: 'openArena',
     name: 'オープンアリーナ（障害物なし）',
-    width: 14,
-    height: 11,
-    playerSpawn: { x: 3.5, y: 5.5 },
-    daisySpawn: { x: 10.5, y: 5.5 },
+    width: 22,
+    height: 16,
+    carpet: { x: 4.5, y: 3.0, w: 13, h: 10 },
+    playerSpawn: { x: 6.0, y: 8.0 },
+    daisySpawn: { x: 14.0, y: 8.0 },
     obstacles: [],
   },
   centerWall: {
     id: 'centerWall',
     name: '中央壁アリーナ（回り込み練習）',
-    width: 14,
-    height: 11,
-    playerSpawn: { x: 2.8, y: 5.5 },
-    daisySpawn: { x: 11.2, y: 5.5 },
+    width: 22,
+    height: 16,
+    carpet: { x: 5, y: 3.5, w: 12, h: 9 },
+    playerSpawn: { x: 5.5, y: 8.0 },
+    daisySpawn: { x: 16.5, y: 8.0 },
     obstacles: [
-      { x: 6.25, y: 3.25, w: 1.5, h: 4.5 },
+      { x: 10.2, y: 5.2, w: 1.6, h: 5.6 },
     ],
   },
   tightBox: {
     id: 'tightBox',
     name: '狭小エリア（角追い詰め対策）',
-    width: 10,
-    height: 9,
-    playerSpawn: { x: 2.5, y: 4.5 },
-    daisySpawn: { x: 7.5, y: 4.5 },
+    width: 15,
+    height: 11,
+    carpet: { x: 3, y: 2, w: 9, h: 7 },
+    playerSpawn: { x: 3.5, y: 5.5 },
+    daisySpawn: { x: 11.5, y: 5.5 },
     obstacles: [
-      { x: 4.3, y: 1.6, w: 1.4, h: 1.4 },
-      { x: 4.3, y: 6.0, w: 1.4, h: 1.4 },
+      { x: 6.8, y: 2.3, w: 1.4, h: 1.4 },
+      { x: 6.8, y: 7.3, w: 1.4, h: 1.4 },
     ],
   },
 };
 
+export const DEFAULT_TOUCH_LAYOUT = {
+  joy: { xPct: 12, yPct: 74 },
+  dash: { xPct: 77, yPct: 78 },
+  atk: { xPct: 90, yPct: 78 },
+  ws: { xPct: 87, yPct: 50 },
+};
+
 export const DEFAULT_CONFIG = {
-  // Arena & General
+  // Arena & Camera
   mapId: 'fourPillars',
   timeScale: 1.0,
   moveDirectionMode: '8way', // 'free' | '8way' | '4way'
+  cameraMode: 'follow', // 'follow' (GT authentic full-bleed) | 'overview'
+  cameraZoom: 1.0, // 0.7..1.35
+
+  // Touch Pad Customization (Fixed overlay on map)
+  touchFixedPad: true, // Fixed position like real GT (false = floating)
+  touchOpacity: 0.62, // 0.15..1.0
+  touchScale: 1.0, // 0.7..1.35
+  touchLayout: {
+    joy: { ...DEFAULT_TOUCH_LAYOUT.joy },
+    dash: { ...DEFAULT_TOUCH_LAYOUT.dash },
+    atk: { ...DEFAULT_TOUCH_LAYOUT.atk },
+    ws: { ...DEFAULT_TOUCH_LAYOUT.ws },
+  },
 
   // Player movement (tiles / sec & tile radius)
   playerWalkSpeed: 3.6,
@@ -67,30 +91,30 @@ export const DEFAULT_CONFIG = {
   // Daisy movement & AI
   daisyMoveSpeed: 3.7,
   daisyRadius: 0.48,
-  wsCooldownSec: 5.2, // Base 7.5s with typical Arena WSRS (~40-45%)
+  wsCooldownSec: 5.2,
   aiCastMinRange: 0.7,
   aiCastMaxRange: 3.7,
-  aiFeintIntensity: 0.45, // 0..1
-  aiCastDelayJitterFrames: 24, // Randomize timing so you read animation, not just rhythm
+  aiFeintIntensity: 0.45,
+  aiCastDelayJitterFrames: 24,
   aiAutoCast: true,
 
   // Daisy WS: Leap Attack (Icicle Baron)
-  wsStartupFrames: 12, // Brief crouch / cast cue before jump starts
-  wsLeapFrames: 19, // Airborne travel duration
-  wsLeapMaxDist: 3.2, // Max horizontal travel per leap (tiles)
-  wsLeapMinDist: 0.6, // Minimum hop distance
-  wsHomingFrames: 7, // Frames during startup/early leap where target still tracks
-  wsHomingStrength: 0.55, // 0 = pure lock at cast, 1 = full tracking during homingFrames
+  wsStartupFrames: 12,
+  wsLeapFrames: 19,
+  wsLeapMaxDist: 3.2,
+  wsLeapMinDist: 0.6,
+  wsHomingFrames: 7,
+  wsHomingStrength: 0.55,
   wsCanLeapOverWalls: false,
 
   // Hitbox & Multi-hit (Ice pillars & shockwave)
-  wsHitCount: 3, // Multi-hit pulses
-  wsHitIntervalFrames: 5, // Frames between multi-hit ticks
-  wsBaseRadius: 1.5, // Initial landing AoE radius (tiles)
-  wsExpandPerHit: 0.35, // Radius expansion per subsequent hit (tiles)
-  wsForwardOffset: 0.35, // Slight forward bias (makes dodging behind Daisy effective!)
-  wsAilmentPerHit: 38, // % Airborne gauge per hit (3 hits = 114% -> Chained!)
-  wsRecoveryFrames: 20, // Post-landing recovery
+  wsHitCount: 3,
+  wsHitIntervalFrames: 5,
+  wsBaseRadius: 1.5,
+  wsExpandPerHit: 0.35,
+  wsForwardOffset: 0.35,
+  wsAilmentPerHit: 38,
+  wsRecoveryFrames: 20,
 
   // Status ailment
   ailmentDecayDelaySec: 3.0,
@@ -98,9 +122,9 @@ export const DEFAULT_CONFIG = {
   ailmentStunDurationSec: 1.4,
 
   // Arena Network Lag simulation
-  networkLagMs: 80, // Opponent sees your past position & cast cue arrives delayed
-  lagAffectsTargetPos: true, // Opponent locks onto where you were networkLagMs ago
-  lagAffectsVisualCue: true, // Cast animation cue appears delayed
+  networkLagMs: 80,
+  lagAffectsTargetPos: true,
+  lagAffectsVisualCue: true,
 
   // Practice & Visual Overlays
   showHitboxes: true,
@@ -196,4 +220,4 @@ export const PRESETS = {
   },
 };
 
-export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v2';
+export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v3';

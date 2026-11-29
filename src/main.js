@@ -1,10 +1,22 @@
-import { APP_VERSION, ARENA_MAPS, DEFAULT_CONFIG, PRESETS, STORAGE_KEY } from './config.js';
+import {
+  APP_VERSION,
+  ARENA_MAPS,
+  DEFAULT_CONFIG,
+  DEFAULT_TOUCH_LAYOUT,
+  PRESETS,
+  STORAGE_KEY,
+} from './config.js';
 import { DodgeSimulationEngine } from './engine.js';
 import { ArenaRenderer } from './renderer.js';
 import { InputManager } from './input.js';
 import { SoundFX } from './audio.js';
 
 const SLIDER_GROUPS = {
+  'sliders-camera-pad': [
+    { key: 'cameraZoom', label: 'カメラズーム', min: 0.7, max: 1.35, step: 0.05, unit: 'x' },
+    { key: 'touchOpacity', label: 'ボタン透過度', min: 0.15, max: 1.0, step: 0.05, unit: '' },
+    { key: 'touchScale', label: 'ボタンサイズ', min: 0.7, max: 1.35, step: 0.05, unit: 'x' },
+  ],
   'sliders-ws-leap': [
     { key: 'wsCooldownSec', label: 'WSクールタイム', min: 1.5, max: 9.0, step: 0.1, unit: 's' },
     { key: 'wsStartupFrames', label: '発動予兆（タメ）', min: 4, max: 30, step: 1, unit: 'f' },
@@ -37,14 +49,43 @@ const SLIDER_GROUPS = {
   ],
 };
 
+function cloneDefaultTouchLayout() {
+  return {
+    joy: { ...DEFAULT_TOUCH_LAYOUT.joy },
+    dash: { ...DEFAULT_TOUCH_LAYOUT.dash },
+    atk: { ...DEFAULT_TOUCH_LAYOUT.atk },
+    ws: { ...DEFAULT_TOUCH_LAYOUT.ws },
+  };
+}
+
+function mergeTouchLayout(raw) {
+  const base = cloneDefaultTouchLayout();
+  if (!raw || typeof raw !== 'object') return base;
+  for (const key of Object.keys(base)) {
+    if (raw[key] && Number.isFinite(raw[key].xPct) && Number.isFinite(raw[key].yPct)) {
+      base[key] = {
+        xPct: Math.max(5, Math.min(95, Number(raw[key].xPct))),
+        yPct: Math.max(16, Math.min(93, Number(raw[key].yPct))),
+      };
+    }
+  }
+  return base;
+}
+
 function loadSavedConfig() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_CONFIG };
+    if (!raw) {
+      return { ...DEFAULT_CONFIG, touchLayout: cloneDefaultTouchLayout() };
+    }
     const parsed = JSON.parse(raw);
-    return { ...DEFAULT_CONFIG, ...parsed };
+    return {
+      ...DEFAULT_CONFIG,
+      ...parsed,
+      touchLayout: mergeTouchLayout(parsed.touchLayout),
+    };
   } catch {
-    return { ...DEFAULT_CONFIG };
+    return { ...DEFAULT_CONFIG, touchLayout: cloneDefaultTouchLayout() };
   }
 }
 
@@ -56,9 +97,91 @@ function saveConfig(cfg) {
   }
 }
 
-function formatSliderValue(val, step, unit) {
+function formatSliderValue(key, val, step, unit) {
+  if (key === 'touchOpacity') {
+    return `${Math.round(Number(val) * 100)}%`;
+  }
   const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0;
   return `${Number(val).toFixed(decimals)}${unit}`;
+}
+
+// =====================================================
+// iOS Safari / Mobile Zoom & Long-Press Callout Guards
+// =====================================================
+function installMobileTouchGuards(stageWrapper, touchOverlayEl) {
+  const isEditable = (el) => {
+    if (!el || !el.tagName) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION';
+  };
+
+  // Prevent iOS Safari pinch-to-zoom gestures
+  for (const evtName of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(
+      evtName,
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+  }
+
+  // Prevent long-press context menu / text selection outside JSON box
+  document.addEventListener('contextmenu', (e) => {
+    if (!isEditable(e.target)) {
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('selectstart', (e) => {
+    if (!isEditable(e.target)) {
+      e.preventDefault();
+    }
+  });
+
+  // Prevent double-tap zoom across the play stage
+  let lastTouchEndTime = 0;
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      if (isEditable(e.target) || e.target.closest?.('.panel-scroll')) return;
+      const now = Date.now();
+      if (now - lastTouchEndTime <= 320) {
+        e.preventDefault();
+      }
+      lastTouchEndTime = now;
+    },
+    { passive: false }
+  );
+
+  // Prevent multi-touch pinch zoom & long-press callout on canvas and pad buttons
+  if (stageWrapper) {
+    stageWrapper.addEventListener(
+      'touchstart',
+      (e) => {
+        if (
+          isEditable(e.target) ||
+          e.target.closest?.('.gt-hud') ||
+          e.target.closest?.('.rotate-card') ||
+          e.target.closest?.('.layout-edit-banner')
+        ) {
+          if (e.touches.length > 1) e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+  }
+
+  if (touchOverlayEl) {
+    touchOverlayEl.addEventListener(
+      'touchstart',
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+  }
 }
 
 const config = loadSavedConfig();
@@ -66,6 +189,7 @@ const sfx = new SoundFX();
 sfx.setEnabled(config.soundEnabled);
 
 const canvas = document.getElementById('arena-canvas');
+const canvasWrapper = canvas.parentElement;
 const renderer = new ArenaRenderer(canvas);
 
 const engine = new DodgeSimulationEngine(config, (type, payload) => {
@@ -84,6 +208,7 @@ const input = new InputManager({
   },
   onReset: () => {
     engine.reset(true);
+    renderer.snapCameraToPlayer(engine);
     updateHud(true);
   },
   onTogglePause: () => togglePause(),
@@ -91,13 +216,22 @@ const input = new InputManager({
 
 // Touch controls setup
 const touchOverlay = document.getElementById('touch-overlay');
+const padElements = {
+  joy: document.getElementById('joy-zone'),
+  dash: document.getElementById('touch-dash'),
+  atk: document.getElementById('touch-atk'),
+  ws: document.getElementById('touch-force-ws'),
+};
+
+installMobileTouchGuards(canvasWrapper, touchOverlay);
+
 input.bindTouchControls({
-  joyZone: document.getElementById('joy-zone'),
+  joyZone: padElements.joy,
   joyBase: document.getElementById('joy-base'),
   joyKnob: document.getElementById('joy-knob'),
-  dashBtn: document.getElementById('touch-dash'),
-  attackBtn: document.getElementById('touch-atk'),
-  forceWsBtn: document.getElementById('touch-force-ws'),
+  dashBtn: padElements.dash,
+  attackBtn: padElements.atk,
+  forceWsBtn: padElements.ws,
 });
 
 const isTouchCapable =
@@ -116,15 +250,18 @@ const barDaisyWs = document.getElementById('bar-daisy-ws');
 const hudDaisyCd = document.getElementById('hud-daisy-cd');
 const hudDaisyState = document.getElementById('hud-daisy-state');
 const hudLagBadge = document.getElementById('hud-lag-badge');
+const bottomLagReadout = document.getElementById('bottom-lag-readout');
 const historyStrip = document.getElementById('history-strip');
 const btnPause = document.getElementById('btn-pause');
 const btnFullscreen = document.getElementById('btn-fullscreen');
 const rotateOverlay = document.getElementById('rotate-overlay');
 const btnRotateLandscape = document.getElementById('btn-rotate-landscape');
 const btnDismissRotate = document.getElementById('btn-dismiss-rotate');
+const layoutEditBanner = document.getElementById('layout-edit-banner');
 const selectSpeed = document.getElementById('select-speed');
 const selectMoveMode = document.getElementById('select-move-mode');
 const selectMoveModeTop = document.getElementById('select-move-mode-top');
+const selectCameraMode = document.getElementById('select-camera-mode');
 const selectPreset = document.getElementById('select-preset');
 const presetDesc = document.getElementById('preset-desc');
 const selectMap = document.getElementById('select-map');
@@ -136,12 +273,93 @@ if (appVersionEl) {
 }
 
 let portraitDismissed = false;
+let layoutEditMode = false;
+let wasPausedBeforeEdit = false;
 
 function togglePause() {
   engine.paused = !engine.paused;
   btnPause.textContent = engine.paused ? '▶' : '⏸';
   btnPause.classList.toggle('active', engine.paused);
 }
+
+function applyTouchCustomization() {
+  touchOverlay.style.setProperty('--pad-opacity', String(engine.config.touchOpacity));
+  touchOverlay.style.setProperty('--pad-scale', String(engine.config.touchScale));
+  const layout = mergeTouchLayout(engine.config.touchLayout);
+  engine.config.touchLayout = layout;
+
+  for (const [key, el] of Object.entries(padElements)) {
+    if (!el || !layout[key]) continue;
+    el.style.left = `${layout[key].xPct}%`;
+    el.style.top = `${layout[key].yPct}%`;
+  }
+}
+
+function setLayoutEditMode(enabled) {
+  layoutEditMode = Boolean(enabled);
+  input.setLayoutEditMode(layoutEditMode);
+  touchOverlay.classList.toggle('edit-mode', layoutEditMode);
+  if (layoutEditBanner) {
+    layoutEditBanner.classList.toggle('visible', layoutEditMode);
+  }
+
+  if (layoutEditMode) {
+    touchOverlay.classList.add('visible');
+    settingsDrawer.classList.remove('open');
+    wasPausedBeforeEdit = engine.paused;
+    if (!engine.paused) togglePause();
+  } else {
+    if (!wasPausedBeforeEdit && engine.paused) {
+      togglePause();
+    }
+    saveConfig(engine.config);
+  }
+}
+
+// Drag-to-reposition handlers for touch controls in Layout Edit Mode
+function bindPadLayoutDragging() {
+  for (const [key, el] of Object.entries(padElements)) {
+    if (!el) continue;
+    let dragPointerId = null;
+
+    el.addEventListener('pointerdown', (e) => {
+      if (!layoutEditMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      dragPointerId = e.pointerId;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('dragging');
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!layoutEditMode || e.pointerId !== dragPointerId) return;
+      e.preventDefault();
+      const rect = touchOverlay.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const xPct = Math.max(6, Math.min(94, ((e.clientX - rect.left) / rect.width) * 100));
+      const yPct = Math.max(18, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
+
+      engine.config.touchLayout[key] = {
+        xPct: Math.round(xPct * 10) / 10,
+        yPct: Math.round(yPct * 10) / 10,
+      };
+      applyTouchCustomization();
+    });
+
+    const endDrag = (e) => {
+      if (e.pointerId !== dragPointerId) return;
+      dragPointerId = null;
+      el.classList.remove('dragging');
+      saveConfig(engine.config);
+    };
+
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+  }
+}
+
+bindPadLayoutDragging();
 
 async function enterLandscapeFullscreen() {
   const root = document.documentElement;
@@ -163,7 +381,7 @@ async function enterLandscapeFullscreen() {
       }
     }
   } catch {
-    // Fallback gracefully on iOS Safari where fullscreen/orientation lock may be restricted
+    // Graceful fallback on iOS Safari
   }
   scheduleResize();
   updateOrientationPrompt();
@@ -231,12 +449,15 @@ for (const [containerId, defs] of Object.entries(SLIDER_GROUPS)) {
     range.step = String(def.step);
     range.value = String(engine.config[def.key]);
 
-    valSpan.textContent = formatSliderValue(engine.config[def.key], def.step, def.unit);
+    valSpan.textContent = formatSliderValue(def.key, engine.config[def.key], def.step, def.unit);
 
     range.addEventListener('input', () => {
       const num = Number(range.value);
       engine.updateConfig({ [def.key]: num });
-      valSpan.textContent = formatSliderValue(num, def.step, def.unit);
+      valSpan.textContent = formatSliderValue(def.key, num, def.step, def.unit);
+      if (def.key === 'touchOpacity' || def.key === 'touchScale') {
+        applyTouchCustomization();
+      }
       saveConfig(engine.config);
     });
 
@@ -255,13 +476,18 @@ function syncControlsFromConfig() {
   selectSpeed.value = String(engine.config.timeScale);
   selectMoveMode.value = engine.config.moveDirectionMode || '8way';
   selectMoveModeTop.value = engine.config.moveDirectionMode || '8way';
+  if (selectCameraMode) {
+    selectCameraMode.value = engine.config.cameraMode || 'follow';
+  }
   input.setMoveDirectionMode(engine.config.moveDirectionMode || '8way');
+  input.setFixedPad(engine.config.touchFixedPad !== false);
   sfx.setEnabled(engine.config.soundEnabled);
+  applyTouchCustomization();
 
   for (const [key, entry] of sliderElements.entries()) {
     const val = engine.config[key];
     entry.range.value = String(val);
-    entry.valSpan.textContent = formatSliderValue(val, entry.def.step, entry.def.unit);
+    entry.valSpan.textContent = formatSliderValue(key, val, entry.def.step, entry.def.unit);
   }
 
   document.querySelectorAll('input[type="checkbox"][data-key]').forEach((chk) => {
@@ -276,6 +502,7 @@ document.querySelectorAll('input[type="checkbox"][data-key]').forEach((chk) => {
     const key = chk.dataset.key;
     engine.updateConfig({ [key]: chk.checked });
     if (key === 'soundEnabled') sfx.setEnabled(chk.checked);
+    if (key === 'touchFixedPad') input.setFixedPad(chk.checked);
     saveConfig(engine.config);
   });
 });
@@ -295,7 +522,8 @@ selectPreset.addEventListener('change', () => {
 
 selectMap.addEventListener('change', () => {
   engine.updateConfig({ mapId: selectMap.value });
-  renderer.resize(engine.getMap());
+  renderer.snapCameraToPlayer(engine);
+  scheduleResize();
   saveConfig(engine.config);
 });
 
@@ -315,6 +543,32 @@ function handleMoveModeChange(mode) {
 selectMoveMode.addEventListener('change', () => handleMoveModeChange(selectMoveMode.value));
 selectMoveModeTop.addEventListener('change', () => handleMoveModeChange(selectMoveModeTop.value));
 
+if (selectCameraMode) {
+  selectCameraMode.addEventListener('change', () => {
+    engine.updateConfig({ cameraMode: selectCameraMode.value });
+    renderer.snapCameraToPlayer(engine);
+    scheduleResize();
+    saveConfig(engine.config);
+  });
+}
+
+document.getElementById('btn-edit-layout').addEventListener('click', () => {
+  setLayoutEditMode(true);
+});
+
+document.getElementById('btn-layout-done').addEventListener('click', () => {
+  setLayoutEditMode(false);
+});
+
+function resetTouchLayout() {
+  engine.config.touchLayout = cloneDefaultTouchLayout();
+  applyTouchCustomization();
+  saveConfig(engine.config);
+}
+
+document.getElementById('btn-reset-layout').addEventListener('click', resetTouchLayout);
+document.getElementById('btn-layout-reset-inline').addEventListener('click', resetTouchLayout);
+
 document.getElementById('btn-force-ws').addEventListener('click', () => {
   sfx.unlock();
   engine.forceCastWS();
@@ -331,6 +585,7 @@ document.getElementById('btn-step').addEventListener('click', () => {
 
 document.getElementById('btn-reset').addEventListener('click', () => {
   engine.reset(true);
+  renderer.snapCameraToPlayer(engine);
   updateHud(true);
 });
 
@@ -361,6 +616,7 @@ if (btnDismissRotate) {
 }
 
 document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
+  if (layoutEditMode) setLayoutEditMode(false);
   settingsDrawer.classList.toggle('open');
 });
 
@@ -381,9 +637,14 @@ document.getElementById('btn-export-json').addEventListener('click', async () =>
 document.getElementById('btn-import-json').addEventListener('click', () => {
   try {
     const parsed = JSON.parse(jsonBox.value);
-    engine.updateConfig({ ...DEFAULT_CONFIG, ...parsed });
+    engine.updateConfig({
+      ...DEFAULT_CONFIG,
+      ...parsed,
+      touchLayout: mergeTouchLayout(parsed.touchLayout),
+    });
     syncControlsFromConfig();
-    renderer.resize(engine.getMap());
+    renderer.snapCameraToPlayer(engine);
+    scheduleResize();
     saveConfig(engine.config);
   } catch {
     alert('JSONの形式が正しくありません。');
@@ -391,10 +652,14 @@ document.getElementById('btn-import-json').addEventListener('click', () => {
 });
 
 document.getElementById('btn-reset-defaults').addEventListener('click', () => {
-  engine.updateConfig({ ...DEFAULT_CONFIG });
+  engine.updateConfig({
+    ...DEFAULT_CONFIG,
+    touchLayout: cloneDefaultTouchLayout(),
+  });
   engine.reset(true);
   syncControlsFromConfig();
-  renderer.resize(engine.getMap());
+  renderer.snapCameraToPlayer(engine);
+  scheduleResize();
   saveConfig(engine.config);
 });
 
@@ -461,6 +726,9 @@ function updateHud(forceHistory = false) {
     hudLagBadge.textContent =
       engine.config.networkLagMs > 0 ? `LAG ${engine.config.networkLagMs}ms` : 'LAG OFF';
   }
+  if (bottomLagReadout) {
+    bottomLagReadout.textContent = `ネットワーク遅延時間: ${engine.config.networkLagMs}ms`;
+  }
 
   if (forceHistory || s.totalAttempts !== lastRenderedAttempts) {
     lastRenderedAttempts = s.totalAttempts;
@@ -481,6 +749,7 @@ function updateHud(forceHistory = false) {
 }
 
 syncControlsFromConfig();
+renderer.snapCameraToPlayer(engine);
 scheduleResize();
 updateOrientationPrompt();
 updateHud(true);
