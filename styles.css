@@ -281,6 +281,15 @@ button,
   white-space: nowrap;
 }
 
+.version-btn {
+  appearance: none;
+  cursor: pointer;
+}
+
+.version-btn:active {
+  transform: scale(0.95);
+}
+
 .gt-quick-bar {
   display: flex;
   align-items: center;

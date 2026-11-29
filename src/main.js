@@ -5,11 +5,11 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.4.2';
-import { DodgeSimulationEngine } from './engine.js?v=0.4.2';
-import { ArenaRenderer } from './renderer.js?v=0.4.2';
-import { InputManager } from './input.js?v=0.4.2';
-import { SoundFX } from './audio.js?v=0.4.2';
+} from './config.js?v=0.4.3';
+import { DodgeSimulationEngine } from './engine.js?v=0.4.3';
+import { ArenaRenderer } from './renderer.js?v=0.4.3';
+import { InputManager } from './input.js?v=0.4.3';
+import { SoundFX } from './audio.js?v=0.4.3';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -268,9 +268,91 @@ const selectMap = document.getElementById('select-map');
 const settingsDrawer = document.getElementById('settings-drawer');
 const jsonBox = document.getElementById('json-box');
 const appVersionEl = document.getElementById('app-version');
+const btnCheckUpdate = document.getElementById('btn-check-update');
 if (appVersionEl) {
   appVersionEl.textContent = APP_VERSION;
 }
+
+// =====================================================
+// Auto / Manual Update Check (Fixes stale iOS Home Screen PWA cache)
+// =====================================================
+const UPDATE_GUARD_KEY = 'gt-daisy-ws-last-reloaded-ver';
+
+function forceReloadWithCacheBust(targetVersion) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', targetVersion || APP_VERSION);
+  url.searchParams.set('_t', String(Date.now()));
+  window.location.replace(url.toString());
+}
+
+async function checkForLatestVersion(manual = false) {
+  try {
+    const res = await fetch(`./version.json?_t=${Date.now()}`, {
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache' },
+    });
+    if (!res.ok) {
+      if (manual) forceReloadWithCacheBust(APP_VERSION);
+      return;
+    }
+    const data = await res.json();
+    const remoteVer = typeof data?.version === 'string' ? data.version.trim() : '';
+
+    if (remoteVer && remoteVer !== APP_VERSION) {
+      const lastTried = sessionStorage.getItem(UPDATE_GUARD_KEY);
+      if (manual || lastTried !== remoteVer) {
+        sessionStorage.setItem(UPDATE_GUARD_KEY, remoteVer);
+        forceReloadWithCacheBust(remoteVer);
+      }
+      return;
+    }
+
+    if (manual) {
+      // Force fresh reload even if same version when user explicitly taps update
+      forceReloadWithCacheBust(remoteVer || APP_VERSION);
+    }
+  } catch {
+    if (manual) {
+      forceReloadWithCacheBust(APP_VERSION);
+    }
+  }
+}
+
+if (appVersionEl) {
+  appVersionEl.addEventListener('click', () => {
+    checkForLatestVersion(true);
+  });
+}
+
+if (btnCheckUpdate) {
+  btnCheckUpdate.addEventListener('click', () => {
+    checkForLatestVersion(true);
+  });
+}
+
+// Clean up cache-busting query params from visible URL if present (keeps standalone URL tidy)
+if (window.location.search.includes('_t=')) {
+  try {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('_t');
+    window.history.replaceState(null, '', cleanUrl.toString());
+  } catch {
+    // Ignore history API issues
+  }
+}
+
+// Automatically check on startup and whenever returning to the Home Screen PWA
+checkForLatestVersion(false);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    checkForLatestVersion(false);
+  }
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) {
+    checkForLatestVersion(false);
+  }
+});
 
 let portraitDismissed = false;
 let layoutEditMode = false;
