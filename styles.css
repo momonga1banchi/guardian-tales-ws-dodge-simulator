@@ -39,75 +39,293 @@ body {
   height: 100dvh;
 }
 
-/* Topbar */
-.topbar {
+.workspace {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 14px;
-  background: var(--bg-panel);
-  border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
-  z-index: 20;
+  position: relative;
 }
 
-.brand {
+.stage-column {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  position: relative;
+}
+
+.canvas-wrapper {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  background: #0d1320;
+}
+
+#arena-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* =====================================================
+   Guardian Tales Arena Style Floating Top HUD
+   ===================================================== */
+.gt-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr);
+  align-items: start;
   gap: 8px;
+  padding:
+    max(8px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    6px
+    max(10px, env(safe-area-inset-left));
+  pointer-events: none;
 }
 
-.brand-badge {
-  font-size: 11px;
+.gt-unit-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 245px;
+  background: rgba(11, 17, 30, 0.78);
+  border: 1.5px solid rgba(90, 128, 190, 0.42);
+  border-radius: 10px;
+  padding: 5px 8px;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+
+.gt-unit-left {
+  justify-self: start;
+  border-left: 3px solid var(--accent-green);
+}
+
+.gt-right-cluster {
+  justify-self: end;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.gt-unit-right {
+  border-right: 3px solid var(--accent-ice);
+}
+
+.gt-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.gt-avatar-player {
+  background: linear-gradient(145deg, #2fb87e, #1a6e4c);
+  border: 1.5px solid #84f7c3;
+  color: #ecfff6;
+}
+
+.gt-avatar-daisy {
+  background: linear-gradient(145deg, #3291f0, #194b8c);
+  border: 1.5px solid #96e4ff;
+  color: #e8faff;
+}
+
+.gt-unit-bars {
+  flex: 1;
+  min-width: 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gt-unit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 10.5px;
+  line-height: 1;
+}
+
+.gt-unit-name {
   font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 3px 7px;
-  border-radius: 5px;
-  background: rgba(88, 208, 255, 0.16);
-  color: var(--accent-ice);
-  border: 1px solid rgba(88, 208, 255, 0.4);
+  letter-spacing: 0.04em;
+  color: #e9f2ff;
 }
 
-.brand h1 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+.gt-unit-stat {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.gt-bar-track {
+  width: 100%;
+  height: 7px;
+  background: rgba(6, 10, 18, 0.85);
+  border: 1px solid rgba(130, 165, 220, 0.28);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gt-bar-fill {
+  height: 100%;
+  transition: width 0.08s linear;
+}
+
+.gt-bar-ailment {
+  background: linear-gradient(90deg, #ffb347, #ff5d73);
+}
+
+.gt-bar-ws {
+  background: linear-gradient(90deg, #3587e8, #78e4ff);
+}
+
+.gt-bar-ws.ready {
+  background: linear-gradient(90deg, #62d8ff, #d5fbff);
+  box-shadow: 0 0 8px rgba(120, 228, 255, 0.7);
+}
+
+.gt-sub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--text-muted);
   white-space: nowrap;
+}
+
+.gt-sub-right {
+  justify-content: space-between;
+}
+
+.gt-lag-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: #ffd166;
+}
+
+/* Center Arena Score + Mini Controls */
+.gt-center-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.gt-score-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  background: rgba(11, 17, 30, 0.82);
+  border: 1.5px solid rgba(120, 160, 225, 0.45);
+  border-radius: 999px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.gt-score-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.gt-score-val {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #f0f7ff;
 }
 
 .version-badge {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(78, 240, 163, 0.14);
+  background: rgba(78, 240, 163, 0.16);
   color: var(--accent-green);
-  border: 1px solid rgba(78, 240, 163, 0.38);
+  border: 1px solid rgba(78, 240, 163, 0.4);
   white-space: nowrap;
 }
 
-.hud-metrics {
+.gt-quick-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 4px;
+  background: rgba(11, 17, 30, 0.72);
+  border: 1px solid rgba(90, 128, 190, 0.3);
+  border-radius: 8px;
+  padding: 2px 4px;
+  backdrop-filter: blur(4px);
 }
 
-.metric {
+.gt-mini-select,
+.gt-mini-btn {
+  appearance: none;
+  background: rgba(25, 35, 56, 0.85);
+  color: var(--text-main);
+  border: 1px solid rgba(90, 128, 190, 0.4);
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.gt-mini-btn.active {
+  background: rgba(88, 208, 255, 0.28);
+  border-color: var(--accent-ice);
+  color: #e4f8ff;
+}
+
+.gt-sys-btns {
   display: flex;
   flex-direction: column;
-  line-height: 1.15;
+  gap: 5px;
+  pointer-events: auto;
 }
 
-.metric-label {
-  font-size: 10px;
-  color: var(--text-muted);
-}
-
-.metric-value {
+.gt-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(13, 21, 37, 0.84);
+  border: 1.5px solid rgba(110, 150, 215, 0.45);
+  color: #e8f3ff;
   font-size: 15px;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+.gt-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.gt-icon-settings {
+  display: none;
 }
 
 .accent-green {
@@ -122,108 +340,350 @@ body {
   color: var(--accent-red);
 }
 
-.topbar-actions {
+.accent-ice {
+  color: var(--accent-ice);
+}
+
+/* Floating Recent History Pills (bottom-center) */
+.history-float {
+  position: absolute;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 9;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 44vw;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-/* Buttons & Inputs */
-.btn,
-.select-compact {
-  appearance: none;
-  background: var(--bg-card);
-  color: var(--text-main);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 6px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
-}
-
-.btn:hover,
-.select-compact:hover {
-  background: #22304c;
-  border-color: #46608f;
-}
-
-.btn:active {
-  transform: translateY(1px);
-}
-
-.btn-primary {
-  background: rgba(88, 208, 255, 0.2);
-  border-color: rgba(88, 208, 255, 0.55);
-  color: #d9f5ff;
-}
-
-.btn-primary:hover {
-  background: rgba(88, 208, 255, 0.3);
-}
-
-.btn-danger {
-  border-color: rgba(255, 93, 115, 0.5);
-  color: #ffb3be;
-}
-
-.btn-icon {
-  padding: 4px 8px;
-}
-
-.btn-drawer {
-  display: none;
-}
-
-kbd {
-  display: inline-block;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.hist-pill {
   font-size: 10px;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #dce9ff;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: rgba(10, 16, 28, 0.78);
 }
 
-/* Workspace Layout */
-.workspace {
-  flex: 1;
-  min-height: 0;
+.hist-pill.PERFECT {
+  color: var(--accent-green);
+  border: 1px solid rgba(78, 240, 163, 0.5);
+}
+
+.hist-pill.GRAZE {
+  color: var(--accent-amber);
+  border: 1px solid rgba(255, 179, 71, 0.5);
+}
+
+.hist-pill.CHAINED {
+  color: var(--accent-red);
+  border: 1px solid rgba(255, 93, 115, 0.55);
+}
+
+/* =====================================================
+   Guardian Tales Style Touch Overlay (Left Pad + Right Arc)
+   ===================================================== */
+.touch-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding:
+    0
+    max(14px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  z-index: 12;
+}
+
+.touch-overlay.visible {
   display: flex;
-  position: relative;
 }
 
-.stage-column {
-  flex: 1;
-  min-width: 0;
+.joy-zone {
+  pointer-events: auto;
+  width: 176px;
+  height: 176px;
+  position: relative;
+  touch-action: none;
+  border-radius: 24px;
+}
+
+.joy-base {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 112px;
+  height: 112px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background-color: rgba(14, 24, 42, 0.36);
+  border: 2px solid rgba(165, 208, 255, 0.38);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.12s ease;
+}
+
+.joy-base.active {
+  border-color: rgba(88, 208, 255, 0.85);
+  background-color: rgba(20, 38, 66, 0.48);
+}
+
+.joy-base.mode-4way {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 1px),
+      rgba(150, 210, 255, 0.3) calc(50% - 1px),
+      rgba(150, 210, 255, 0.3) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - 1px),
+      rgba(150, 210, 255, 0.3) calc(50% - 1px),
+      rgba(150, 210, 255, 0.3) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    );
+}
+
+.joy-base.mode-8way {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      -45deg,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    );
+}
+
+.joy-arrow {
+  position: absolute;
+  font-size: 9px;
+  color: rgba(205, 232, 255, 0.45);
+  pointer-events: none;
+}
+
+.joy-arrow.up {
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.joy-arrow.down {
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.joy-arrow.left {
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.joy-arrow.right {
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(215, 245, 255, 0.92), rgba(74, 178, 226, 0.82));
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.48);
+}
+
+.joy-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(200, 224, 255, 0.35);
+  pointer-events: none;
+}
+
+/* Bottom-Right Guardian Tales Arc Action Buttons */
+.gt-action-arc {
+  pointer-events: auto;
+  position: relative;
+  width: 192px;
+  height: 168px;
+  touch-action: none;
+}
+
+.gt-pad-btn {
+  position: absolute;
+  border-radius: 50%;
   display: flex;
   flex-direction: column;
-}
-
-.canvas-wrapper {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  color: #f4f9ff;
+  font-weight: 800;
+  cursor: pointer;
   touch-action: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.08s ease, background-color 0.08s ease;
 }
 
-#arena-canvas {
-  display: block;
+.gt-pad-btn:active,
+.gt-pad-btn.active {
+  transform: scale(0.93);
+}
+
+.pad-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.pad-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  margin-top: 2px;
+}
+
+.pad-sub {
+  font-size: 9px;
+  opacity: 0.85;
+  line-height: 1;
+}
+
+/* Main bottom-right Attack button (largest, matches GT) */
+.gt-pad-atk {
+  right: 4px;
+  bottom: 4px;
+  width: 82px;
+  height: 82px;
+  border: 2.5px solid rgba(255, 188, 92, 0.78);
+  background: radial-gradient(circle at 35% 30%, rgba(235, 138, 38, 0.62), rgba(92, 46, 14, 0.68));
+}
+
+.gt-pad-atk.active {
+  background: radial-gradient(circle at 35% 30%, rgba(255, 179, 71, 0.88), rgba(145, 76, 18, 0.85));
+}
+
+/* Left of Attack: Dash / Run button (matches GT) */
+.gt-pad-dash {
+  right: 98px;
+  bottom: 12px;
+  width: 72px;
+  height: 72px;
+  border: 2.5px solid rgba(78, 240, 163, 0.78);
+  background: radial-gradient(circle at 35% 30%, rgba(46, 186, 128, 0.58), rgba(14, 68, 52, 0.68));
+}
+
+.gt-pad-dash.active {
+  background: radial-gradient(circle at 35% 30%, rgba(78, 240, 163, 0.88), rgba(26, 118, 86, 0.85));
+}
+
+/* Above Attack: Skill position -> Force Enemy WS drill button */
+.gt-pad-ws {
+  right: 26px;
+  bottom: 98px;
+  width: 60px;
+  height: 60px;
+  border: 2px solid rgba(112, 220, 255, 0.78);
+  background: radial-gradient(circle at 35% 30%, rgba(62, 168, 232, 0.6), rgba(18, 52, 92, 0.7));
+}
+
+/* =====================================================
+   Portrait Mobile Rotate Prompt
+   ===================================================== */
+.rotate-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(8, 13, 24, 0.86);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.rotate-overlay.visible {
+  display: flex;
+}
+
+.rotate-card {
+  max-width: 340px;
   width: 100%;
-  height: 100%;
-  touch-action: none;
+  background: var(--bg-panel);
+  border: 1.5px solid rgba(88, 208, 255, 0.45);
+  border-radius: 16px;
+  padding: 20px 18px;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
 }
 
+.rotate-icon {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+
+.rotate-card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: #e8f6ff;
+}
+
+.rotate-card p {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.rotate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* =====================================================
+   PC Footer & Common Controls
+   ===================================================== */
 .stage-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 7px 14px;
+  padding: 6px 12px;
   background: var(--bg-panel);
   border-top: 1px solid var(--border);
   font-size: 11px;
@@ -237,48 +697,66 @@ kbd {
   flex-wrap: wrap;
 }
 
-.history-strip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  overflow-x: auto;
+.btn {
+  appearance: none;
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
-.hist-pill {
+.btn:hover {
+  background: #22304c;
+  border-color: #46608f;
+}
+
+.btn-xs {
+  padding: 4px 9px;
+  font-size: 11px;
+}
+
+.btn-primary {
+  background: rgba(88, 208, 255, 0.2);
+  border-color: rgba(88, 208, 255, 0.55);
+  color: #d9f5ff;
+}
+
+.btn-danger {
+  border-color: rgba(255, 93, 115, 0.5);
+  color: #ffb3be;
+}
+
+.btn-icon {
+  padding: 4px 8px;
+}
+
+kbd {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 999px;
-  white-space: nowrap;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #dce9ff;
 }
 
-.hist-pill.PERFECT {
-  background: rgba(78, 240, 163, 0.16);
-  color: var(--accent-green);
-  border: 1px solid rgba(78, 240, 163, 0.45);
-}
-
-.hist-pill.GRAZE {
-  background: rgba(255, 179, 71, 0.16);
-  color: var(--accent-amber);
-  border: 1px solid rgba(255, 179, 71, 0.45);
-}
-
-.hist-pill.CHAINED {
-  background: rgba(255, 93, 115, 0.18);
-  color: var(--accent-red);
-  border: 1px solid rgba(255, 93, 115, 0.5);
-}
-
-/* Settings Panel */
+/* =====================================================
+   Settings Sidebar / Mobile Slide-over Drawer
+   ===================================================== */
 .settings-panel {
-  width: 345px;
+  width: 335px;
   background: var(--bg-panel);
   border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   min-height: 0;
-  z-index: 30;
+  z-index: 50;
 }
 
 .panel-header {
@@ -305,7 +783,7 @@ kbd {
   padding: 12px 14px 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   user-select: text;
   -webkit-user-select: text;
 }
@@ -318,11 +796,10 @@ kbd {
 }
 
 .panel-group h3 {
-  margin: 0 0 9px;
+  margin: 0 0 8px;
   font-size: 12px;
   font-weight: 700;
   color: var(--accent-ice);
-  letter-spacing: 0.02em;
 }
 
 .field-select {
@@ -395,10 +872,6 @@ kbd {
   font-size: 11.5px;
 }
 
-.slider-head label {
-  color: var(--text-main);
-}
-
 .slider-val {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
@@ -431,198 +904,13 @@ kbd {
   resize: vertical;
 }
 
-/* Mobile / Touch Overlay */
-.touch-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  display: none;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 14px 18px 18px;
-  z-index: 10;
-}
-
-.touch-overlay.visible {
-  display: flex;
-}
-
-.joy-zone {
-  pointer-events: auto;
-  width: 170px;
-  height: 170px;
-  position: relative;
-  touch-action: none;
-  border-radius: 20px;
-}
-
-.joy-base {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 104px;
-  height: 104px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: rgba(16, 26, 44, 0.45);
-  border: 2px solid rgba(130, 185, 255, 0.38);
-  transition: border-color 0.12s ease;
-}
-
-.joy-base.active {
-  border-color: rgba(88, 208, 255, 0.85);
-  background-color: rgba(24, 42, 70, 0.58);
-}
-
-.joy-base.mode-4way {
-  background-image:
-    linear-gradient(
-      to right,
-      transparent calc(50% - 1px),
-      rgba(150, 210, 255, 0.28) calc(50% - 1px),
-      rgba(150, 210, 255, 0.28) calc(50% + 1px),
-      transparent calc(50% + 1px)
-    ),
-    linear-gradient(
-      to bottom,
-      transparent calc(50% - 1px),
-      rgba(150, 210, 255, 0.28) calc(50% - 1px),
-      rgba(150, 210, 255, 0.28) calc(50% + 1px),
-      transparent calc(50% + 1px)
-    );
-}
-
-.joy-base.mode-8way {
-  background-image:
-    linear-gradient(
-      to right,
-      transparent calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.24) calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.24) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    ),
-    linear-gradient(
-      to bottom,
-      transparent calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.24) calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.24) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    ),
-    linear-gradient(
-      45deg,
-      transparent calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.16) calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.16) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    ),
-    linear-gradient(
-      -45deg,
-      transparent calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.16) calc(50% - 0.75px),
-      rgba(150, 210, 255, 0.16) calc(50% + 0.75px),
-      transparent calc(50% + 0.75px)
-    );
-}
-
-.joy-knob {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #9ce8ff, #3fa7d6);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-}
-
-.joy-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(200, 224, 255, 0.45);
-  pointer-events: none;
-}
-
-.touch-actions {
-  pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  touch-action: none;
-}
-
-.touch-action-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.touch-btn {
-  border-radius: 50%;
-  border: 2px solid rgba(180, 220, 255, 0.45);
-  background: rgba(16, 26, 44, 0.62);
-  color: #f0f7ff;
-  font-weight: 800;
-  font-size: 13px;
-  line-height: 1.1;
-  cursor: pointer;
-  touch-action: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-}
-
-.touch-btn-dash {
-  width: 82px;
-  height: 82px;
-  border-color: rgba(78, 240, 163, 0.7);
-  background: rgba(24, 66, 52, 0.62);
-}
-
-.touch-btn-dash.active {
-  background: rgba(78, 240, 163, 0.42);
-  transform: scale(0.95);
-}
-
-.touch-btn-atk {
-  width: 64px;
-  height: 64px;
-  font-size: 11px;
-  border-color: rgba(255, 179, 71, 0.65);
-  background: rgba(74, 48, 18, 0.58);
-}
-
-.touch-btn-atk.active {
-  background: rgba(255, 179, 71, 0.42);
-  transform: scale(0.95);
-}
-
-.touch-btn-sm {
-  width: 58px;
-  height: 36px;
-  border-radius: 18px;
-  font-size: 11px;
-  border-color: rgba(88, 208, 255, 0.65);
-  background: rgba(20, 56, 82, 0.68);
-}
-
-/* Responsive (Tablet / Phone) */
-@media (max-width: 980px) {
-  .brand h1 {
-    font-size: 13px;
-  }
-
-  .btn-drawer,
+/* =====================================================
+   Responsive: Tablet, Mobile Landscape & Portrait
+   ===================================================== */
+@media (max-width: 1040px), (pointer: coarse) {
+  .gt-icon-settings,
   #btn-close-drawer {
-    display: inline-flex;
+    display: flex;
   }
 
   .settings-panel {
@@ -630,61 +918,188 @@ kbd {
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(360px, 92vw);
+    width: min(350px, 88vw);
     transform: translateX(102%);
     transition: transform 0.2s ease;
-    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.65);
+    box-shadow: -8px 0 28px rgba(0, 0, 0, 0.7);
   }
 
   .settings-panel.open {
     transform: translateX(0);
   }
-
-  .controls-hint {
-    display: none;
-  }
 }
 
-@media (max-width: 600px) {
-  .topbar {
-    padding: 6px 10px;
-    gap: 6px;
-  }
-
-  .brand-badge {
+/* Mobile Landscape (Authentic Guardian Tales full-screen proportion) */
+@media (max-height: 540px) and (orientation: landscape) {
+  .stage-footer {
     display: none;
   }
 
-  .hud-metrics {
-    gap: 10px;
+  .gt-hud {
+    padding-top: max(4px, env(safe-area-inset-top));
+    gap: 5px;
   }
 
-  .metric-value {
+  .gt-unit-card {
+    padding: 4px 6px;
+    gap: 5px;
+    max-width: 195px;
+  }
+
+  .gt-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 9px;
+  }
+
+  .gt-unit-bars {
+    min-width: 92px;
+  }
+
+  .gt-unit-head,
+  .gt-sub-row {
+    font-size: 9.5px;
+  }
+
+  .gt-bar-track {
+    height: 5px;
+  }
+
+  .gt-score-box {
+    padding: 2px 8px;
+    gap: 5px;
+  }
+
+  .gt-score-val {
+    font-size: 11.5px;
+  }
+
+  .gt-mini-select,
+  .gt-mini-btn {
+    padding: 2px 5px;
+    font-size: 10px;
+  }
+
+  .gt-icon-btn {
+    width: 30px;
+    height: 30px;
     font-size: 13px;
   }
 
-  .btn,
-  .select-compact {
-    padding: 5px 8px;
-    font-size: 11px;
-  }
-
-  .btn kbd {
-    display: none;
-  }
-
   .joy-zone {
-    width: 146px;
-    height: 146px;
+    width: 148px;
+    height: 148px;
   }
 
-  .touch-btn-dash {
+  .joy-base {
+    width: 98px;
+    height: 98px;
+  }
+
+  .joy-knob {
+    width: 38px;
+    height: 38px;
+  }
+
+  .gt-action-arc {
+    width: 172px;
+    height: 148px;
+  }
+
+  .gt-pad-atk {
     width: 72px;
     height: 72px;
   }
 
-  .touch-btn-atk {
-    width: 56px;
-    height: 56px;
+  .gt-pad-dash {
+    right: 84px;
+    bottom: 10px;
+    width: 64px;
+    height: 64px;
+  }
+
+  .gt-pad-ws {
+    right: 20px;
+    bottom: 84px;
+    width: 52px;
+    height: 52px;
+  }
+
+  .pad-icon {
+    font-size: 14px;
+  }
+
+  .pad-label {
+    font-size: 10px;
+  }
+
+  .history-float {
+    bottom: 4px;
+  }
+}
+
+/* Narrow Portrait Mobile (fallback when user dismisses rotate prompt) */
+@media (max-width: 640px) and (orientation: portrait) {
+  .stage-footer {
+    display: none;
+  }
+
+  .gt-hud {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .gt-center-hud {
+    grid-column: 1 / -1;
+    order: 3;
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .gt-unit-card {
+    max-width: none;
+    padding: 4px 6px;
+  }
+
+  .gt-avatar {
+    display: none;
+  }
+
+  .gt-unit-bars {
+    min-width: 0;
+  }
+
+  .gt-sys-btns {
+    flex-direction: row;
+  }
+
+  .joy-zone {
+    width: 144px;
+    height: 144px;
+  }
+
+  .gt-action-arc {
+    width: 168px;
+    height: 148px;
+  }
+
+  .gt-pad-atk {
+    width: 72px;
+    height: 72px;
+  }
+
+  .gt-pad-dash {
+    right: 84px;
+    bottom: 10px;
+    width: 64px;
+    height: 64px;
+  }
+
+  .gt-pad-ws {
+    right: 20px;
+    bottom: 84px;
+    width: 52px;
+    height: 52px;
   }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "Guardian Tales — デイジー WS 回避シミュレーター",
+  "short_name": "Daisy WS Sim",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b101b",
+  "theme_color": "#131b2c",
+  "description": "Guardian Tales Arena 1v1 Daisy (Icicle Baron) Weapon Skill Dodge Simulator"
+}

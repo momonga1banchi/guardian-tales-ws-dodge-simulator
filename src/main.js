@@ -111,8 +111,17 @@ const hudStreak = document.getElementById('hud-streak');
 const hudRate = document.getElementById('hud-rate');
 const hudMargin = document.getElementById('hud-margin');
 const hudAilment = document.getElementById('hud-ailment');
+const barPlayerAilment = document.getElementById('bar-player-ailment');
+const barDaisyWs = document.getElementById('bar-daisy-ws');
+const hudDaisyCd = document.getElementById('hud-daisy-cd');
+const hudDaisyState = document.getElementById('hud-daisy-state');
+const hudLagBadge = document.getElementById('hud-lag-badge');
 const historyStrip = document.getElementById('history-strip');
 const btnPause = document.getElementById('btn-pause');
+const btnFullscreen = document.getElementById('btn-fullscreen');
+const rotateOverlay = document.getElementById('rotate-overlay');
+const btnRotateLandscape = document.getElementById('btn-rotate-landscape');
+const btnDismissRotate = document.getElementById('btn-dismiss-rotate');
 const selectSpeed = document.getElementById('select-speed');
 const selectMoveMode = document.getElementById('select-move-mode');
 const selectMoveModeTop = document.getElementById('select-move-mode-top');
@@ -126,10 +135,55 @@ if (appVersionEl) {
   appVersionEl.textContent = APP_VERSION;
 }
 
+let portraitDismissed = false;
+
 function togglePause() {
   engine.paused = !engine.paused;
-  btnPause.textContent = engine.paused ? '再開' : '一時停止';
-  btnPause.classList.toggle('btn-primary', engine.paused);
+  btnPause.textContent = engine.paused ? '▶' : '⏸';
+  btnPause.classList.toggle('active', engine.paused);
+}
+
+async function enterLandscapeFullscreen() {
+  const root = document.documentElement;
+  try {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (root.requestFullscreen) {
+        await root.requestFullscreen();
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      }
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        await screen.orientation.lock('landscape').catch(() => {});
+      }
+    } else {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+    }
+  } catch {
+    // Fallback gracefully on iOS Safari where fullscreen/orientation lock may be restricted
+  }
+  scheduleResize();
+  updateOrientationPrompt();
+}
+
+function updateOrientationPrompt() {
+  if (!rotateOverlay) return;
+  const isPortrait = window.innerHeight > window.innerWidth;
+  const shouldShow = isTouchCapable && isPortrait && !portraitDismissed;
+  rotateOverlay.classList.toggle('visible', shouldShow);
+}
+
+let resizeTimer = null;
+function scheduleResize() {
+  renderer.resize(engine.getMap());
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    renderer.resize(engine.getMap());
+    updateOrientationPrompt();
+  }, 140);
 }
 
 // Populate presets
@@ -284,6 +338,28 @@ document.getElementById('btn-toggle-touch').addEventListener('click', () => {
   touchOverlay.classList.toggle('visible');
 });
 
+if (btnFullscreen) {
+  btnFullscreen.addEventListener('click', () => {
+    enterLandscapeFullscreen();
+  });
+}
+
+if (btnRotateLandscape) {
+  btnRotateLandscape.addEventListener('click', async () => {
+    portraitDismissed = true;
+    updateOrientationPrompt();
+    await enterLandscapeFullscreen();
+  });
+}
+
+if (btnDismissRotate) {
+  btnDismissRotate.addEventListener('click', () => {
+    portraitDismissed = true;
+    updateOrientationPrompt();
+    scheduleResize();
+  });
+}
+
 document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
   settingsDrawer.classList.toggle('open');
 });
@@ -332,26 +408,64 @@ function updateHud(forceHistory = false) {
 
   if (s.lastMargin === null) {
     hudMargin.textContent = '--';
-    hudMargin.className = 'metric-value';
+    hudMargin.className = '';
   } else if (s.lastMargin > 0) {
     hudMargin.textContent = `+${s.lastMargin.toFixed(2)}t`;
-    hudMargin.className = 'metric-value accent-green';
+    hudMargin.className = 'accent-green';
   } else {
     hudMargin.textContent = `${s.lastMargin.toFixed(2)}t`;
-    hudMargin.className = 'metric-value accent-red';
+    hudMargin.className = 'accent-red';
   }
 
   const ailmentPct = Math.round(engine.player.ailment);
-  hudAilment.textContent = engine.player.stunTimer > 0 ? '浮き!' : `${ailmentPct}%`;
+  hudAilment.textContent = engine.player.stunTimer > 0 ? '浮き!' : `浮き ${ailmentPct}%`;
   hudAilment.className =
     engine.player.stunTimer > 0 || ailmentPct >= 70
-      ? 'metric-value accent-red'
-      : 'metric-value accent-amber';
+      ? 'gt-unit-stat accent-red'
+      : 'gt-unit-stat accent-amber';
+  if (barPlayerAilment) {
+    barPlayerAilment.style.width = `${Math.min(100, ailmentPct)}%`;
+  }
+
+  // Daisy WS Charge Bar & State
+  const d = engine.daisy;
+  const cdRatio =
+    d.state !== 'IDLE'
+      ? 1
+      : 1 - Math.min(1, d.wsCooldown / Math.max(0.1, engine.config.wsCooldownSec));
+  if (barDaisyWs) {
+    barDaisyWs.style.width = `${Math.round(cdRatio * 100)}%`;
+    barDaisyWs.classList.toggle('ready', cdRatio >= 0.999);
+  }
+  if (hudDaisyCd) {
+    if (d.state !== 'IDLE') {
+      hudDaisyCd.textContent = 'WS発動中!';
+    } else if (d.wsCooldown <= 0) {
+      hudDaisyCd.textContent = 'WS READY';
+    } else {
+      hudDaisyCd.textContent = `CD ${d.wsCooldown.toFixed(1)}s`;
+    }
+  }
+  if (hudDaisyState) {
+    const stateLabels = {
+      IDLE: '追跡中',
+      STARTUP: '予兆!',
+      LEAP: '跳躍中!',
+      ACTIVE: '氷柱展開!',
+      RECOVERY: '硬直',
+    };
+    const baseLabel = stateLabels[d.state] || d.state;
+    hudDaisyState.textContent = d.defBuffTimer > 0 ? `${baseLabel} · DEF+25%` : baseLabel;
+  }
+  if (hudLagBadge) {
+    hudLagBadge.textContent =
+      engine.config.networkLagMs > 0 ? `LAG ${engine.config.networkLagMs}ms` : 'LAG OFF';
+  }
 
   if (forceHistory || s.totalAttempts !== lastRenderedAttempts) {
     lastRenderedAttempts = s.totalAttempts;
     historyStrip.innerHTML = '';
-    for (const item of s.history.slice(0, 8)) {
+    for (const item of s.history.slice(0, 6)) {
       const pill = document.createElement('span');
       pill.className = `hist-pill ${item.result}`;
       const label =
@@ -367,12 +481,22 @@ function updateHud(forceHistory = false) {
 }
 
 syncControlsFromConfig();
-renderer.resize(engine.getMap());
-updateHud();
+scheduleResize();
+updateOrientationPrompt();
+updateHud(true);
 
 window.addEventListener('resize', () => {
-  renderer.resize(engine.getMap());
+  scheduleResize();
+  updateOrientationPrompt();
 });
+window.addEventListener('orientationchange', () => {
+  scheduleResize();
+  updateOrientationPrompt();
+});
+document.addEventListener('fullscreenchange', () => scheduleResize());
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => scheduleResize());
+}
 
 // Main loop
 let lastTime = performance.now();

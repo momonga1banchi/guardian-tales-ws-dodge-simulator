@@ -21,12 +21,18 @@ export class ArenaRenderer {
     this.canvas.style.width = `${cssW}px`;
     this.canvas.style.height = `${cssH}px`;
 
-    const pad = 20;
-    const availW = cssW - pad * 2;
-    const availH = cssH - pad * 2;
+    const isCompactLandscape = cssH <= 540 && cssW > cssH;
+    const isNarrowPortrait = cssW <= 640 && cssH > cssW;
+    const topPad = isCompactLandscape ? 54 : isNarrowPortrait ? 96 : 74;
+    const bottomPad = isCompactLandscape ? 16 : 26;
+    const sidePad = isCompactLandscape ? 16 : 20;
+
+    const availW = Math.max(120, cssW - sidePad * 2);
+    const availH = Math.max(120, cssH - topPad - bottomPad);
     this.tileSize = Math.floor(Math.min(availW / map.width, availH / map.height));
     this.offsetX = Math.floor((cssW - map.width * this.tileSize) / 2);
-    this.offsetY = Math.floor((cssH - map.height * this.tileSize) / 2);
+    this.offsetY = Math.floor(topPad + (availH - map.height * this.tileSize) / 2);
+    this.hudBottomY = topPad;
   }
 
   toScreenX(tileX) {
@@ -601,7 +607,7 @@ export class ArenaRenderer {
     ctx.font = '700 12px ui-sans-serif, system-ui, sans-serif';
     const w = ctx.measureText(text).width + 22;
     const x = (viewW - w) / 2;
-    const y = 12;
+    const y = (this.hudBottomY || 68) + 4;
     ctx.fillStyle = 'rgba(10, 16, 28, 0.85)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;

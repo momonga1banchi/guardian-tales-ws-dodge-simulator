@@ -6,85 +6,151 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
+    <meta name="theme-color" content="#0b101b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Guardian Tales — デイジー WS 回避シミュレーター</title>
-    <link rel="stylesheet" href="./styles.css?v=0.2.0" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css?v=0.3.0" />
   </head>
   <body>
     <div id="app" class="app-shell">
-      <header class="topbar">
-        <div class="brand">
-          <span class="brand-badge">GT ARENA</span>
-          <h1>デイジー WS 回避シミュレーター</h1>
-          <span id="app-version" class="version-badge" title="アプリバージョン">v0.2.0</span>
-        </div>
-
-        <div class="hud-metrics" aria-label="練習統計">
-          <div class="metric">
-            <span class="metric-label">連続回避</span>
-            <strong id="hud-streak" class="metric-value accent-green">0</strong>
-          </div>
-          <div class="metric">
-            <span class="metric-label">完全回避率</span>
-            <strong id="hud-rate" class="metric-value">0%</strong>
-          </div>
-          <div class="metric">
-            <span class="metric-label">最接近余白</span>
-            <strong id="hud-margin" class="metric-value">--</strong>
-          </div>
-          <div class="metric">
-            <span class="metric-label">状態異常</span>
-            <strong id="hud-ailment" class="metric-value accent-amber">0%</strong>
-          </div>
-        </div>
-
-        <div class="topbar-actions">
-          <button id="btn-force-ws" class="btn btn-primary" title="デイジーに即WSを発動させる (F)">
-            即WS <kbd>F</kbd>
-          </button>
-          <button id="btn-pause" class="btn" title="一時停止 / 再開 (P)">一時停止</button>
-          <button id="btn-step" class="btn" title="一時停止中に1フレーム進める">+1f</button>
-          <select id="select-speed" class="select-compact" title="再生速度（スローモーション）">
-            <option value="1">1.0x</option>
-            <option value="0.5">0.5x</option>
-            <option value="0.25">0.25x</option>
-          </select>
-          <select id="select-move-mode-top" class="select-compact" title="移動方向モード">
-            <option value="8way">8方向</option>
-            <option value="4way">4方向</option>
-            <option value="free">全方向</option>
-          </select>
-          <button id="btn-reset" class="btn" title="位置と統計をリセット (R)">リセット</button>
-          <button id="btn-toggle-touch" class="btn" title="仮想パッド表示切替">パッド</button>
-          <button id="btn-toggle-drawer" class="btn btn-drawer" title="パラメータ設定を開く">
-            ⚙ 設定
-          </button>
-        </div>
-      </header>
-
       <main class="workspace">
+        <!-- Main Arena Stage (Full-bleed Guardian Tales style) -->
         <section class="stage-column">
           <div class="canvas-wrapper">
             <canvas id="arena-canvas"></canvas>
 
-            <!-- Touch Controls Overlay (Mobile & optional PC preview) -->
-            <div id="touch-overlay" class="touch-overlay" aria-label="タッチ操作パッド">
-              <div id="joy-zone" class="joy-zone">
-                <div id="joy-base" class="joy-base">
-                  <div id="joy-knob" class="joy-knob"></div>
+            <!-- Guardian Tales Arena Floating Top HUD -->
+            <header class="gt-hud" aria-label="アリーナHUD">
+              <!-- Left: Player (YOU) Status -->
+              <div class="gt-unit-card gt-unit-left">
+                <div class="gt-avatar gt-avatar-player">YOU</div>
+                <div class="gt-unit-bars">
+                  <div class="gt-unit-head">
+                    <span class="gt-unit-name">PLAYER</span>
+                    <span id="hud-ailment" class="gt-unit-stat accent-amber">浮き 0%</span>
+                  </div>
+                  <div class="gt-bar-track">
+                    <div id="bar-player-ailment" class="gt-bar-fill gt-bar-ailment" style="width: 0%"></div>
+                  </div>
+                  <div class="gt-sub-row">
+                    <span>連続回避 <strong id="hud-streak" class="accent-green">0</strong></span>
+                    <span>余白 <strong id="hud-margin">--</strong></span>
+                  </div>
                 </div>
-                <span class="joy-hint">DRAG MOVE</span>
               </div>
 
-              <div class="touch-actions">
-                <button id="touch-force-ws" class="touch-btn touch-btn-sm">即WS</button>
-                <div class="touch-action-row">
-                  <button id="touch-atk" class="touch-btn touch-btn-atk">ATK<br /><small>減速</small></button>
-                  <button id="touch-dash" class="touch-btn touch-btn-dash">DASH</button>
+              <!-- Center: Arena Badge, Dodge Rate & Quick Tools -->
+              <div class="gt-center-hud">
+                <div class="gt-score-box">
+                  <span class="gt-score-label">回避率</span>
+                  <strong id="hud-rate" class="gt-score-val">0%</strong>
+                  <span id="app-version" class="version-badge" title="アプリバージョン">v0.3.0</span>
+                </div>
+                <div class="gt-quick-bar">
+                  <select id="select-move-mode-top" class="gt-mini-select" title="移動方向モード">
+                    <option value="8way">8方向</option>
+                    <option value="4way">4方向</option>
+                    <option value="free">全方向</option>
+                  </select>
+                  <select id="select-speed" class="gt-mini-select" title="再生速度">
+                    <option value="1">1.0x</option>
+                    <option value="0.5">0.5x</option>
+                    <option value="0.25">0.25x</option>
+                  </select>
+                  <button id="btn-pause" class="gt-mini-btn" title="一時停止 / 再開 (P)">⏸</button>
+                  <button id="btn-step" class="gt-mini-btn" title="1フレーム進める">+1f</button>
+                  <button id="btn-reset" class="gt-mini-btn" title="リセット (R)">↺</button>
+                  <button id="btn-toggle-touch" class="gt-mini-btn" title="仮想パッド表示切替">🎮</button>
+                </div>
+              </div>
+
+              <!-- Right: Enemy (DAISY) Status + System Buttons -->
+              <div class="gt-right-cluster">
+                <div class="gt-unit-card gt-unit-right">
+                  <div class="gt-unit-bars">
+                    <div class="gt-unit-head">
+                      <span id="hud-daisy-cd" class="gt-unit-stat accent-ice">WS READY</span>
+                      <span class="gt-unit-name">DAISY</span>
+                    </div>
+                    <div class="gt-bar-track">
+                      <div id="bar-daisy-ws" class="gt-bar-fill gt-bar-ws" style="width: 100%"></div>
+                    </div>
+                    <div class="gt-sub-row gt-sub-right">
+                      <span id="hud-daisy-state">追跡中</span>
+                      <span id="hud-lag-badge" class="gt-lag-pill">LAG 80ms</span>
+                    </div>
+                  </div>
+                  <div class="gt-avatar gt-avatar-daisy">DSY</div>
+                </div>
+
+                <div class="gt-sys-btns">
+                  <button id="btn-fullscreen" class="gt-icon-btn" title="全画面・横画面切替">⛶</button>
+                  <button id="btn-toggle-drawer" class="gt-icon-btn gt-icon-settings" title="設定パネル">
+                    ⚙
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <!-- Recent Dodge History Strip (Floating subtle badges bottom-center) -->
+            <div id="history-strip" class="history-float" aria-label="直近の回避結果"></div>
+
+            <!-- Guardian Tales Style Touch Controls Overlay -->
+            <div id="touch-overlay" class="touch-overlay" aria-label="タッチ操作パッド">
+              <!-- Bottom-Left: Virtual D-Pad / Joystick -->
+              <div id="joy-zone" class="joy-zone">
+                <div id="joy-base" class="joy-base">
+                  <span class="joy-arrow up">▲</span>
+                  <span class="joy-arrow down">▼</span>
+                  <span class="joy-arrow left">◀</span>
+                  <span class="joy-arrow right">▶</span>
+                  <div id="joy-knob" class="joy-knob"></div>
+                </div>
+                <span class="joy-hint">MOVE</span>
+              </div>
+
+              <!-- Bottom-Right: Guardian Tales Arc Button Layout -->
+              <div class="gt-action-arc">
+                <!-- Upper button: Trigger Enemy WS immediately for drill -->
+                <button id="touch-force-ws" class="gt-pad-btn gt-pad-ws" title="デイジーに即WSを発動させる (F)">
+                  <span class="pad-icon">❄</span>
+                  <span class="pad-label">即WS</span>
+                </button>
+                <!-- Left of Attack: DASH (Run button, matches GT bottom-right layout) -->
+                <button id="touch-dash" class="gt-pad-btn gt-pad-dash">
+                  <span class="pad-icon">⚡</span>
+                  <span class="pad-label">DASH</span>
+                </button>
+                <!-- Main Bottom-Right: ATK (Hold to simulate attack movement slowdown) -->
+                <button id="touch-atk" class="gt-pad-btn gt-pad-atk">
+                  <span class="pad-icon">⚔</span>
+                  <span class="pad-label">ATK</span>
+                  <span class="pad-sub">減速</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Portrait Mobile Prompt Overlay -->
+            <div id="rotate-overlay" class="rotate-overlay" aria-live="polite">
+              <div class="rotate-card">
+                <div class="rotate-icon" aria-hidden="true">📱↻</div>
+                <h2>横画面（ランドスケープ）推奨</h2>
+                <p>
+                  本物のガデテルと同じく、スマホを横向きにするとアリーナ画面と左右の操作パッドが実機と同じ配置で広く使えます。
+                </p>
+                <div class="rotate-actions">
+                  <button id="btn-rotate-landscape" class="btn btn-primary">
+                    全画面・横画面にする
+                  </button>
+                  <button id="btn-dismiss-rotate" class="btn">このまま縦で続ける</button>
                 </div>
               </div>
             </div>
           </div>
 
+          <!-- PC Keyboard Cheat Sheet Footer (Hidden on compact mobile landscape) -->
           <footer class="stage-footer">
             <div class="controls-hint">
               <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 移動</span>
@@ -94,18 +160,18 @@
               <span><kbd>P</kbd> 一時停止</span>
               <span><kbd>R</kbd> リセット</span>
             </div>
-            <div id="history-strip" class="history-strip" aria-label="直近の回避結果"></div>
+            <button id="btn-force-ws" class="btn btn-primary btn-xs">即WS発動 <kbd>F</kbd></button>
           </footer>
         </section>
 
+        <!-- Parameter Tuning Sidebar / Mobile Drawer -->
         <aside id="settings-drawer" class="settings-panel">
           <div class="panel-header">
-            <h2>パラメータ調整（実機合わせ込み）</h2>
+            <h2>パラメータ設定（実機合わせ込み）</h2>
             <button id="btn-close-drawer" class="btn btn-icon" aria-label="閉じる">✕</button>
           </div>
 
           <div class="panel-scroll">
-            <!-- Presets & Arena Map -->
             <div class="panel-group">
               <h3>プリセット & アリーナマップ</h3>
               <label class="field-select">
@@ -129,7 +195,6 @@
               </label>
             </div>
 
-            <!-- Visual & Practice Toggles -->
             <div class="panel-group">
               <h3>可視化・練習補助</h3>
               <div class="toggle-grid">
@@ -144,7 +209,6 @@
               </div>
             </div>
 
-            <!-- Daisy WS Timing & Homing -->
             <div class="panel-group">
               <h3>デイジーWS：跳躍＆追尾（60fps基準）</h3>
               <div id="sliders-ws-leap" class="slider-list"></div>
@@ -153,13 +217,11 @@
               </label>
             </div>
 
-            <!-- Daisy WS Hitbox & Multi-hit -->
             <div class="panel-group">
               <h3>デイジーWS：判定範囲＆多段ヒット</h3>
               <div id="sliders-ws-hitbox" class="slider-list"></div>
             </div>
 
-            <!-- Arena Network Lag -->
             <div class="panel-group">
               <h3>アリーナ通信遅延（Lag）再現</h3>
               <div id="sliders-lag" class="slider-list"></div>
@@ -169,13 +231,11 @@
               </div>
             </div>
 
-            <!-- Player & AI Movement -->
             <div class="panel-group">
               <h3>自キャラ＆デイジー移動速度</h3>
               <div id="sliders-movement" class="slider-list"></div>
             </div>
 
-            <!-- Import / Export -->
             <div class="panel-group">
               <h3>設定の保存・共有（JSON）</h3>
               <p class="helper-text">
@@ -198,6 +258,6 @@
       </main>
     </div>
 
-    <script type="module" src="./src/main.js?v=0.2.0"></script>
+    <script type="module" src="./src/main.js?v=0.3.0"></script>
   </body>
 </html>
