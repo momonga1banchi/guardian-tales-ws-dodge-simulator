@@ -32,19 +32,22 @@ export class InputManager {
     this.keys = new Set();
     this.directionKeyOrder = [];
     this.moveDirectionMode = '8way'; // 'free' | '8way' | '4way'
-    this.fixedPad = true; // Fixed pad on map (matches Guardian Tales default)
+    this.fixedPad = true;
     this.layoutEditMode = false;
 
-    // Virtual joystick state (touch/pointer)
-    this.joyPointerId = null;
-    this.joyOriginX = 0;
+    // Unified active control tracking:
+    // Keys are prefixed ('t:<touchId>' for Touch Events, 'p:<pointerId>' for Mouse/Pen Pointer Events)
+    // Using native Touch Events on touchscreens avoids iOS Safari's notorious setPointerCapture / pointerup drop bug.
+    this.joyActiveId = null;
+    this.joyOriginX = 0; // local (unscaled) px inside joyZone
     this.joyOriginY = 0;
     this.joyX = 0;
     this.joyY = 0;
     this.joyMaxRadius = 46;
     this.joyDeadzone = 7;
 
-    // Touch action buttons
+    this.dashActiveIds = new Set();
+    this.attackActiveIds = new Set();
     this.touchDash = false;
     this.touchDashToggle = false;
     this.touchAttack = false;
@@ -57,6 +60,7 @@ export class InputManager {
     this.attackBtnEl = null;
 
     this.bindKeyboard();
+    this.bindGlobalSafetyRelease();
   }
 
   setMoveDirectionMode(mode) {
@@ -117,12 +121,183 @@ export class InputManager {
       this.directionKeyOrder = [];
       this.resetTouch();
     });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') {
+        this.keys.clear();
+        this.directionKeyOrder = [];
+        this.resetTouch();
+      }
+    });
+  }
+
+  // Global self-healing listeners so stuck touches/pointers are structurally impossible
+  bindGlobalSafetyRelease() {
+    // Reconcile against actual OS touch list on every touchmove/touchend/touchcancel
+    const reconcileTouches = (e) => {
+      if (this.layoutEditMode) return;
+      const liveIds = new Set();
+      for (let i = 0; i < e.touches.length; i++) {
+        liveIds.add(`t:${e.touches[i].identifier}`);
+      }
+
+      // Update active joystick touch if it's still down, or release immediately if gone
+      if (this.joyActiveId && this.joyActiveId.startsWith('t:')) {
+        if (!liveIds.has(this.joyActiveId)) {
+          this.releaseJoy(this.joyActiveId);
+        } else if (e.type === 'touchmove') {
+          for (let i = 0; i < e.touches.length; i++) {
+            const t = e.touches[i];
+            if (`t:${t.identifier}` === this.joyActiveId) {
+              this.moveJoyFromClientPoint(t.clientX, t.clientY);
+              break;
+            }
+          }
+        }
+      }
+
+      // Release any dash / attack touches that are no longer on screen
+      for (const id of [...this.dashActiveIds]) {
+        if (id.startsWith('t:') && !liveIds.has(id)) {
+          this.releaseDash(id);
+        }
+      }
+      for (const id of [...this.attackActiveIds]) {
+        if (id.startsWith('t:') && !liveIds.has(id)) {
+          this.releaseAttack(id);
+        }
+      }
+
+      // If zero fingers remain on screen, guarantee clean state
+      if (e.touches.length === 0) {
+        if (this.joyActiveId && this.joyActiveId.startsWith('t:')) {
+          this.releaseJoy(this.joyActiveId);
+        }
+        if (this.dashActiveIds.size > 0) {
+          for (const id of [...this.dashActiveIds]) {
+            if (id.startsWith('t:')) this.releaseDash(id);
+          }
+        }
+        if (this.attackActiveIds.size > 0) {
+          for (const id of [...this.attackActiveIds]) {
+            if (id.startsWith('t:')) this.releaseAttack(id);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('touchmove', reconcileTouches, { passive: true });
+    window.addEventListener('touchend', reconcileTouches, { passive: true });
+    window.addEventListener('touchcancel', reconcileTouches, { passive: true });
+
+    // Global mouse/pen pointer tracking & cleanup
+    window.addEventListener('pointermove', (e) => {
+      if (this.layoutEditMode || e.pointerType === 'touch') return;
+      const pid = `p:${e.pointerId}`;
+      if (this.joyActiveId === pid) {
+        if (e.buttons === 0) {
+          this.releaseJoy(pid);
+          return;
+        }
+        this.moveJoyFromClientPoint(e.clientX, e.clientY);
+      }
+    });
+
+    const onGlobalPointerEnd = (e) => {
+      if (e.pointerType === 'touch') return;
+      const pid = `p:${e.pointerId}`;
+      this.releaseJoy(pid);
+      this.releaseDash(pid);
+      this.releaseAttack(pid);
+    };
+
+    window.addEventListener('pointerup', onGlobalPointerEnd);
+    window.addEventListener('pointercancel', onGlobalPointerEnd);
   }
 
   isTypingInInput(el) {
     if (!el) return false;
     const tag = el.tagName;
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+
+  clientToLocalJoy(clientX, clientY) {
+    const rect = this.joyZoneEl.getBoundingClientRect();
+    const baseW = this.joyZoneEl.offsetWidth || rect.width || 138;
+    const baseH = this.joyZoneEl.offsetHeight || rect.height || 138;
+    const scaleX = rect.width > 0 ? rect.width / baseW : 1;
+    const scaleY = rect.height > 0 ? rect.height / baseH : 1;
+    return {
+      x: (clientX - rect.left) / scaleX,
+      y: (clientY - rect.top) / scaleY,
+      baseW,
+      baseH,
+    };
+  }
+
+  startJoy(id, clientX, clientY) {
+    // Always allow a fresh press on the joystick pad to take over (prevents permanent lockouts)
+    this.joyActiveId = id;
+    const pt = this.clientToLocalJoy(clientX, clientY);
+
+    if (this.fixedPad) {
+      this.joyOriginX = pt.baseW / 2;
+      this.joyOriginY = pt.baseH / 2;
+      this.applyJoyDelta(pt.x - this.joyOriginX, pt.y - this.joyOriginY);
+    } else {
+      this.joyOriginX = pt.x;
+      this.joyOriginY = pt.y;
+      this.joyX = 0;
+      this.joyY = 0;
+      this.updateJoystickVisual(0, 0, true);
+    }
+  }
+
+  moveJoyFromClientPoint(clientX, clientY) {
+    if (!this.joyZoneEl) return;
+    const pt = this.clientToLocalJoy(clientX, clientY);
+    this.applyJoyDelta(pt.x - this.joyOriginX, pt.y - this.joyOriginY);
+  }
+
+  releaseJoy(id) {
+    if (this.joyActiveId !== id) return;
+    this.joyActiveId = null;
+    this.joyX = 0;
+    this.joyY = 0;
+    this.updateJoystickVisual(0, 0, false);
+  }
+
+  pressDash(id) {
+    if (this.dashToggleMode) {
+      this.touchDashToggle = !this.touchDashToggle;
+      if (this.dashBtnEl) this.dashBtnEl.classList.toggle('active', this.touchDashToggle);
+    } else {
+      this.dashActiveIds.add(id);
+      this.touchDash = this.dashActiveIds.size > 0;
+      if (this.dashBtnEl) this.dashBtnEl.classList.toggle('active', this.touchDash);
+    }
+  }
+
+  releaseDash(id) {
+    if (!this.dashActiveIds.has(id)) return;
+    this.dashActiveIds.delete(id);
+    if (!this.dashToggleMode) {
+      this.touchDash = this.dashActiveIds.size > 0;
+      if (this.dashBtnEl) this.dashBtnEl.classList.toggle('active', this.touchDash);
+    }
+  }
+
+  pressAttack(id) {
+    this.attackActiveIds.add(id);
+    this.touchAttack = this.attackActiveIds.size > 0;
+    if (this.attackBtnEl) this.attackBtnEl.classList.toggle('active', this.touchAttack);
+  }
+
+  releaseAttack(id) {
+    if (!this.attackActiveIds.has(id)) return;
+    this.attackActiveIds.delete(id);
+    this.touchAttack = this.attackActiveIds.size > 0;
+    if (this.attackBtnEl) this.attackBtnEl.classList.toggle('active', this.touchAttack);
   }
 
   applyJoyDelta(dx, dy) {
@@ -160,91 +335,99 @@ export class InputManager {
     this.syncJoystickModeClass();
 
     if (joyZone) {
+      // Native Touch Events for rock-solid iOS/Android multi-touch
+      joyZone.addEventListener(
+        'touchstart',
+        (e) => {
+          if (this.layoutEditMode) return;
+          e.preventDefault();
+          const t = e.changedTouches[0];
+          if (!t) return;
+          this.startJoy(`t:${t.identifier}`, t.clientX, t.clientY);
+        },
+        { passive: false }
+      );
+
+      joyZone.addEventListener(
+        'touchmove',
+        (e) => {
+          if (this.layoutEditMode) return;
+          e.preventDefault();
+        },
+        { passive: false }
+      );
+
+      // Mouse / Pen Pointer Events (ignore touch here to prevent double-handling)
       joyZone.addEventListener('pointerdown', (e) => {
-        if (this.layoutEditMode || this.joyPointerId !== null) return;
+        if (this.layoutEditMode || e.pointerType === 'touch') return;
         e.preventDefault();
-        joyZone.setPointerCapture(e.pointerId);
-        this.joyPointerId = e.pointerId;
-        const rect = joyZone.getBoundingClientRect();
-
-        if (this.fixedPad) {
-          this.joyOriginX = rect.width / 2;
-          this.joyOriginY = rect.height / 2;
-          const cx = e.clientX - rect.left;
-          const cy = e.clientY - rect.top;
-          this.applyJoyDelta(cx - this.joyOriginX, cy - this.joyOriginY);
-        } else {
-          this.joyOriginX = e.clientX - rect.left;
-          this.joyOriginY = e.clientY - rect.top;
-          this.joyX = 0;
-          this.joyY = 0;
-          this.updateJoystickVisual(0, 0, true);
+        try {
+          joyZone.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore capture errors
         }
+        this.startJoy(`p:${e.pointerId}`, e.clientX, e.clientY);
       });
 
-      joyZone.addEventListener('pointermove', (e) => {
-        if (this.layoutEditMode || e.pointerId !== this.joyPointerId) return;
-        e.preventDefault();
-        const rect = joyZone.getBoundingClientRect();
-        const cx = e.clientX - rect.left;
-        const cy = e.clientY - rect.top;
-        this.applyJoyDelta(cx - this.joyOriginX, cy - this.joyOriginY);
+      joyZone.addEventListener('lostpointercapture', (e) => {
+        if (e.pointerType === 'touch') return;
+        this.releaseJoy(`p:${e.pointerId}`);
       });
-
-      const endJoy = (e) => {
-        if (e.pointerId !== this.joyPointerId) return;
-        this.joyPointerId = null;
-        this.joyX = 0;
-        this.joyY = 0;
-        this.updateJoystickVisual(0, 0, false);
-      };
-
-      joyZone.addEventListener('pointerup', endJoy);
-      joyZone.addEventListener('pointercancel', endJoy);
     }
 
     if (dashBtn) {
+      dashBtn.addEventListener(
+        'touchstart',
+        (e) => {
+          if (this.layoutEditMode) return;
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            this.pressDash(`t:${e.changedTouches[i].identifier}`);
+          }
+        },
+        { passive: false }
+      );
+
       dashBtn.addEventListener('pointerdown', (e) => {
-        if (this.layoutEditMode) return;
+        if (this.layoutEditMode || e.pointerType === 'touch') return;
         e.preventDefault();
-        dashBtn.setPointerCapture(e.pointerId);
-        if (this.dashToggleMode) {
-          this.touchDashToggle = !this.touchDashToggle;
-          dashBtn.classList.toggle('active', this.touchDashToggle);
-        } else {
-          this.touchDash = true;
-          dashBtn.classList.add('active');
-        }
+        this.pressDash(`p:${e.pointerId}`);
       });
-      const endDash = () => {
-        if (!this.dashToggleMode) {
-          this.touchDash = false;
-          dashBtn.classList.remove('active');
-        }
-      };
-      dashBtn.addEventListener('pointerup', endDash);
-      dashBtn.addEventListener('pointercancel', endDash);
     }
 
     if (attackBtn) {
+      attackBtn.addEventListener(
+        'touchstart',
+        (e) => {
+          if (this.layoutEditMode) return;
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            this.pressAttack(`t:${e.changedTouches[i].identifier}`);
+          }
+        },
+        { passive: false }
+      );
+
       attackBtn.addEventListener('pointerdown', (e) => {
-        if (this.layoutEditMode) return;
+        if (this.layoutEditMode || e.pointerType === 'touch') return;
         e.preventDefault();
-        attackBtn.setPointerCapture(e.pointerId);
-        this.touchAttack = true;
-        attackBtn.classList.add('active');
+        this.pressAttack(`p:${e.pointerId}`);
       });
-      const endAtk = () => {
-        this.touchAttack = false;
-        attackBtn.classList.remove('active');
-      };
-      attackBtn.addEventListener('pointerup', endAtk);
-      attackBtn.addEventListener('pointercancel', endAtk);
     }
 
     if (forceWsBtn) {
+      forceWsBtn.addEventListener(
+        'touchstart',
+        (e) => {
+          if (this.layoutEditMode) return;
+          e.preventDefault();
+          if (this.callbacks.onForceCast) this.callbacks.onForceCast();
+        },
+        { passive: false }
+      );
+
       forceWsBtn.addEventListener('pointerdown', (e) => {
-        if (this.layoutEditMode) return;
+        if (this.layoutEditMode || e.pointerType === 'touch') return;
         e.preventDefault();
         if (this.callbacks.onForceCast) this.callbacks.onForceCast();
       });
@@ -253,8 +436,10 @@ export class InputManager {
 
   setDashToggleMode(enabled) {
     this.dashToggleMode = Boolean(enabled);
+    this.dashActiveIds.clear();
     this.touchDash = false;
     this.touchDashToggle = false;
+    if (this.dashBtnEl) this.dashBtnEl.classList.remove('active');
   }
 
   updateJoystickVisual(offsetX, offsetY, active) {
@@ -296,12 +481,16 @@ export class InputManager {
   }
 
   resetTouch() {
-    this.joyPointerId = null;
+    this.joyActiveId = null;
     this.joyX = 0;
     this.joyY = 0;
+    this.dashActiveIds.clear();
+    this.attackActiveIds.clear();
     this.touchDash = false;
     this.touchAttack = false;
     this.updateJoystickVisual(0, 0, false);
+    if (this.dashBtnEl && !this.touchDashToggle) this.dashBtnEl.classList.remove('active');
+    if (this.attackBtnEl) this.attackBtnEl.classList.remove('active');
   }
 
   getKeyboardMoveVector() {

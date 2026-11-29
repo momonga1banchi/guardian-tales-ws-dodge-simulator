@@ -1,4 +1,4 @@
-import { FIXED_DT } from './config.js?v=0.6.0';
+import { FIXED_DT } from './config.js?v=0.6.1';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));

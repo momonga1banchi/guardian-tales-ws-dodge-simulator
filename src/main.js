@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.6.0';
-import { DodgeSimulationEngine } from './engine.js?v=0.6.0';
-import { ArenaRenderer } from './renderer.js?v=0.6.0';
-import { InputManager } from './input.js?v=0.6.0';
-import { SoundFX } from './audio.js?v=0.6.0';
-import { DemoPlayerController } from './demo.js?v=0.6.0';
+} from './config.js?v=0.6.1';
+import { DodgeSimulationEngine } from './engine.js?v=0.6.1';
+import { ArenaRenderer } from './renderer.js?v=0.6.1';
+import { InputManager } from './input.js?v=0.6.1';
+import { SoundFX } from './audio.js?v=0.6.1';
+import { DemoPlayerController } from './demo.js?v=0.6.1';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -450,7 +450,11 @@ function bindPadLayoutDragging() {
       e.preventDefault();
       e.stopPropagation();
       dragPointerId = e.pointerId;
-      el.setPointerCapture(e.pointerId);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failures on mobile Safari
+      }
       el.classList.add('dragging');
     });
 
@@ -479,6 +483,7 @@ function bindPadLayoutDragging() {
 
     el.addEventListener('pointerup', endDrag);
     el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('lostpointercapture', endDrag);
   }
 }
 
