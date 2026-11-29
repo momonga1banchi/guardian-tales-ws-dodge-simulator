@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.4.4';
+export const APP_VERSION = 'v0.5.0';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
@@ -56,7 +56,7 @@ export const ARENA_MAPS = {
 };
 
 export const DEFAULT_TOUCH_LAYOUT = {
-  joy: { xPct: 12, yPct: 74 },
+  joy: { xPct: 17, yPct: 69.6 },
   atk: { xPct: 76, yPct: 78 },
   dash: { xPct: 90, yPct: 78 },
   ws: { xPct: 86, yPct: 50 },
@@ -65,15 +65,15 @@ export const DEFAULT_TOUCH_LAYOUT = {
 export const DEFAULT_CONFIG = {
   // Arena & Camera
   mapId: 'fourPillars',
-  timeScale: 1.0,
+  timeScale: 1,
   moveDirectionMode: '8way', // 'free' | '8way' | '4way'
   cameraMode: 'follow', // 'follow' (GT authentic full-bleed) | 'overview'
-  cameraZoom: 1.0, // 0.7..1.35
+  cameraZoom: 0.95,
 
   // Touch Pad Customization (Fixed overlay on map)
   touchFixedPad: true, // Fixed position like real GT (false = floating)
-  touchOpacity: 0.62, // 0.15..1.0
-  touchScale: 1.0, // 0.7..1.35
+  touchOpacity: 0.62,
+  touchScale: 1.35,
   touchLayout: {
     joy: { ...DEFAULT_TOUCH_LAYOUT.joy },
     dash: { ...DEFAULT_TOUCH_LAYOUT.dash },
@@ -91,33 +91,33 @@ export const DEFAULT_CONFIG = {
   // Daisy movement & AI
   daisyMoveSpeed: 3.7,
   daisyRadius: 0.48,
-  wsCooldownSec: 5.2,
+  wsCooldownSec: 3,
   aiCastMinRange: 0.7,
   aiCastMaxRange: 3.7,
-  aiFeintIntensity: 0.45,
-  aiCastDelayJitterFrames: 24,
+  aiFeintIntensity: 1,
+  aiCastDelayJitterFrames: 48,
   aiAutoCast: true,
 
   // Daisy WS: Leap Attack (Icicle Baron)
-  wsStartupFrames: 12,
-  wsLeapFrames: 19,
+  wsStartupFrames: 11,
+  wsLeapFrames: 13,
   wsLeapMaxDist: 3.2,
   wsLeapMinDist: 0.6,
   wsHomingFrames: 7,
-  wsHomingStrength: 0.55,
+  wsHomingStrength: 1,
   wsCanLeapOverWalls: false,
 
   // Hitbox & Multi-hit (Ice pillars & shockwave)
-  wsHitCount: 3,
-  wsHitIntervalFrames: 5,
-  wsBaseRadius: 1.5,
-  wsExpandPerHit: 0.35,
+  wsHitCount: 2,
+  wsHitIntervalFrames: 12,
+  wsBaseRadius: 2.4,
+  wsExpandPerHit: 0,
   wsForwardOffset: 0.35,
-  wsAilmentPerHit: 38,
+  wsAilmentPerHit: 17,
   wsRecoveryFrames: 20,
 
   // Status ailment
-  ailmentDecayDelaySec: 3.0,
+  ailmentDecayDelaySec: 3,
   ailmentDecayPerSec: 18,
   ailmentStunDurationSec: 1.4,
 
@@ -128,8 +128,8 @@ export const DEFAULT_CONFIG = {
 
   // Practice & Visual Overlays
   showHitboxes: true,
-  showRangeRing: true,
-  showLandingMarker: true,
+  showRangeRing: false,
+  showLandingMarker: false,
   showLagGhost: true,
   showTrails: true,
   soundEnabled: true,
@@ -137,46 +137,51 @@ export const DEFAULT_CONFIG = {
 
 export const PRESETS = {
   standardArena: {
-    label: '標準アリーナ（実戦想定）',
-    description: '一般的なスキルチャージ・軽い遅延(80ms)・3段判定',
+    label: '標準アリーナ（実戦チューニング）',
+    description: '実機ベース調整（2段・半径2.4t・跳躍13f・追尾強・遅延80ms）',
     patch: {
-      wsCooldownSec: 5.2,
-      wsStartupFrames: 12,
-      wsLeapFrames: 19,
+      wsCooldownSec: 3,
+      wsStartupFrames: 11,
+      wsLeapFrames: 13,
       wsLeapMaxDist: 3.2,
       aiCastMaxRange: 3.7,
       wsHomingFrames: 7,
-      wsHomingStrength: 0.55,
-      wsHitCount: 3,
-      wsHitIntervalFrames: 5,
-      wsBaseRadius: 1.5,
-      wsExpandPerHit: 0.35,
+      wsHomingStrength: 1,
+      wsHitCount: 2,
+      wsHitIntervalFrames: 12,
+      wsBaseRadius: 2.4,
+      wsExpandPerHit: 0,
       wsForwardOffset: 0.35,
-      wsAilmentPerHit: 38,
+      wsAilmentPerHit: 17,
       networkLagMs: 80,
-      aiFeintIntensity: 0.45,
+      aiFeintIntensity: 1,
+      aiCastDelayJitterFrames: 48,
       showHitboxes: true,
-      showLandingMarker: true,
+      showRangeRing: false,
+      showLandingMarker: false,
+      showLagGhost: true,
     },
   },
   rapidDrill: {
     label: '反復回避ドリル（短CD・ラグなし）',
-    description: '2.2秒ごとに連続で撃ってくるため短時間で回数練習できる',
+    description: '2.0秒ごとに連続で撃ってくるため短時間で回数練習できる',
     patch: {
-      wsCooldownSec: 2.2,
-      wsStartupFrames: 12,
-      wsLeapFrames: 19,
+      wsCooldownSec: 2.0,
+      wsStartupFrames: 11,
+      wsLeapFrames: 13,
       wsLeapMaxDist: 3.2,
       aiCastMaxRange: 3.7,
-      wsHomingFrames: 6,
-      wsHomingStrength: 0.5,
-      wsHitCount: 3,
-      wsBaseRadius: 1.5,
-      wsExpandPerHit: 0.35,
+      wsHomingFrames: 7,
+      wsHomingStrength: 1,
+      wsHitCount: 2,
+      wsHitIntervalFrames: 12,
+      wsBaseRadius: 2.4,
+      wsExpandPerHit: 0,
       wsForwardOffset: 0.35,
+      wsAilmentPerHit: 17,
       networkLagMs: 0,
-      aiFeintIntensity: 0.2,
-      aiCastDelayJitterFrames: 14,
+      aiFeintIntensity: 0.5,
+      aiCastDelayJitterFrames: 16,
       showHitboxes: true,
       showLandingMarker: true,
     },
@@ -185,20 +190,21 @@ export const PRESETS = {
     label: '高遅延アリーナ（160ms・予測回避）',
     description: '見てからだと間に合いにくい通信ラグ環境。裏回り予測の練習に',
     patch: {
-      wsCooldownSec: 5.0,
+      wsCooldownSec: 3.0,
       wsStartupFrames: 11,
-      wsLeapFrames: 18,
-      wsLeapMaxDist: 3.3,
-      aiCastMaxRange: 3.8,
-      wsHomingFrames: 8,
-      wsHomingStrength: 0.65,
-      wsHitCount: 4,
-      wsHitIntervalFrames: 4,
-      wsBaseRadius: 1.6,
-      wsExpandPerHit: 0.35,
-      wsAilmentPerHit: 35,
+      wsLeapFrames: 13,
+      wsLeapMaxDist: 3.2,
+      aiCastMaxRange: 3.7,
+      wsHomingFrames: 7,
+      wsHomingStrength: 1,
+      wsHitCount: 2,
+      wsHitIntervalFrames: 12,
+      wsBaseRadius: 2.4,
+      wsExpandPerHit: 0,
+      wsAilmentPerHit: 17,
       networkLagMs: 160,
-      aiFeintIntensity: 0.6,
+      aiFeintIntensity: 1,
+      aiCastDelayJitterFrames: 48,
       showHitboxes: true,
       showLandingMarker: false,
       showLagGhost: true,
@@ -206,11 +212,12 @@ export const PRESETS = {
   },
   blindMatch: {
     label: '実戦モード（補助表示OFF）',
-    description: 'ヒットボックスや着地予測を消し、モーションとエフェクトだけで回避',
+    description: 'ヒットボックスやラグゴーストを消し、モーションとエフェクトだけで回避',
     patch: {
-      wsCooldownSec: 5.2,
-      networkLagMs: 90,
-      aiFeintIntensity: 0.55,
+      wsCooldownSec: 3,
+      networkLagMs: 80,
+      aiFeintIntensity: 1,
+      aiCastDelayJitterFrames: 48,
       showHitboxes: false,
       showRangeRing: false,
       showLandingMarker: false,
@@ -220,4 +227,4 @@ export const PRESETS = {
   },
 };
 
-export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v4';
+export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v5';
