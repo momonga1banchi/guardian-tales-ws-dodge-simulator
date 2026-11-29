@@ -54,6 +54,7 @@ export const DEFAULT_CONFIG = {
   // Arena & General
   mapId: 'fourPillars',
   timeScale: 1.0,
+  moveDirectionMode: '8way', // 'free' | '8way' | '4way'
 
   // Player movement (tiles / sec & tile radius)
   playerWalkSpeed: 3.6,
@@ -66,17 +67,17 @@ export const DEFAULT_CONFIG = {
   daisyMoveSpeed: 3.7,
   daisyRadius: 0.48,
   wsCooldownSec: 5.2, // Base 7.5s with typical Arena WSRS (~40-45%)
-  aiCastMinRange: 0.8,
-  aiCastMaxRange: 4.8,
+  aiCastMinRange: 0.7,
+  aiCastMaxRange: 3.7,
   aiFeintIntensity: 0.45, // 0..1
   aiCastDelayJitterFrames: 24, // Randomize timing so you read animation, not just rhythm
   aiAutoCast: true,
 
   // Daisy WS: Leap Attack (Icicle Baron)
   wsStartupFrames: 12, // Brief crouch / cast cue before jump starts
-  wsLeapFrames: 20, // Airborne travel duration
-  wsLeapMaxDist: 4.3, // Max horizontal travel per leap (tiles)
-  wsLeapMinDist: 0.7, // Minimum hop distance
+  wsLeapFrames: 19, // Airborne travel duration
+  wsLeapMaxDist: 3.2, // Max horizontal travel per leap (tiles)
+  wsLeapMinDist: 0.6, // Minimum hop distance
   wsHomingFrames: 7, // Frames during startup/early leap where target still tracks
   wsHomingStrength: 0.55, // 0 = pure lock at cast, 1 = full tracking during homingFrames
   wsCanLeapOverWalls: false,
@@ -84,9 +85,9 @@ export const DEFAULT_CONFIG = {
   // Hitbox & Multi-hit (Ice pillars & shockwave)
   wsHitCount: 3, // Multi-hit pulses
   wsHitIntervalFrames: 5, // Frames between multi-hit ticks
-  wsBaseRadius: 1.55, // Initial landing AoE radius (tiles)
+  wsBaseRadius: 1.5, // Initial landing AoE radius (tiles)
   wsExpandPerHit: 0.35, // Radius expansion per subsequent hit (tiles)
-  wsForwardOffset: 0.45, // Slight forward bias (makes dodging behind Daisy effective!)
+  wsForwardOffset: 0.35, // Slight forward bias (makes dodging behind Daisy effective!)
   wsAilmentPerHit: 38, // % Airborne gauge per hit (3 hits = 114% -> Chained!)
   wsRecoveryFrames: 20, // Post-landing recovery
 
@@ -116,15 +117,16 @@ export const PRESETS = {
     patch: {
       wsCooldownSec: 5.2,
       wsStartupFrames: 12,
-      wsLeapFrames: 20,
-      wsLeapMaxDist: 4.3,
+      wsLeapFrames: 19,
+      wsLeapMaxDist: 3.2,
+      aiCastMaxRange: 3.7,
       wsHomingFrames: 7,
       wsHomingStrength: 0.55,
       wsHitCount: 3,
       wsHitIntervalFrames: 5,
-      wsBaseRadius: 1.55,
+      wsBaseRadius: 1.5,
       wsExpandPerHit: 0.35,
-      wsForwardOffset: 0.45,
+      wsForwardOffset: 0.35,
       wsAilmentPerHit: 38,
       networkLagMs: 80,
       aiFeintIntensity: 0.45,
@@ -138,12 +140,15 @@ export const PRESETS = {
     patch: {
       wsCooldownSec: 2.2,
       wsStartupFrames: 12,
-      wsLeapFrames: 20,
+      wsLeapFrames: 19,
+      wsLeapMaxDist: 3.2,
+      aiCastMaxRange: 3.7,
       wsHomingFrames: 6,
       wsHomingStrength: 0.5,
       wsHitCount: 3,
-      wsBaseRadius: 1.55,
+      wsBaseRadius: 1.5,
       wsExpandPerHit: 0.35,
+      wsForwardOffset: 0.35,
       networkLagMs: 0,
       aiFeintIntensity: 0.2,
       aiCastDelayJitterFrames: 14,
@@ -157,12 +162,14 @@ export const PRESETS = {
     patch: {
       wsCooldownSec: 5.0,
       wsStartupFrames: 11,
-      wsLeapFrames: 19,
+      wsLeapFrames: 18,
+      wsLeapMaxDist: 3.3,
+      aiCastMaxRange: 3.8,
       wsHomingFrames: 8,
       wsHomingStrength: 0.65,
       wsHitCount: 4,
       wsHitIntervalFrames: 4,
-      wsBaseRadius: 1.65,
+      wsBaseRadius: 1.6,
       wsExpandPerHit: 0.35,
       wsAilmentPerHit: 35,
       networkLagMs: 160,
@@ -188,4 +195,4 @@ export const PRESETS = {
   },
 };
 
-export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v1';
+export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v2';

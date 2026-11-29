@@ -47,6 +47,11 @@
             <option value="0.5">0.5x</option>
             <option value="0.25">0.25x</option>
           </select>
+          <select id="select-move-mode-top" class="select-compact" title="移動方向モード">
+            <option value="8way">8方向</option>
+            <option value="4way">4方向</option>
+            <option value="free">全方向</option>
+          </select>
           <button id="btn-reset" class="btn" title="位置と統計をリセット (R)">リセット</button>
           <button id="btn-toggle-touch" class="btn" title="仮想パッド表示切替">パッド</button>
           <button id="btn-toggle-drawer" class="btn btn-drawer" title="パラメータ設定を開く">
@@ -111,6 +116,15 @@
               <label class="field-select">
                 <span>アリーナマップ</span>
                 <select id="select-map"></select>
+              </label>
+
+              <label class="field-select">
+                <span>移動方向モード（操作感）</span>
+                <select id="select-move-mode">
+                  <option value="8way">8方向（デフォルト・アリーナ標準）</option>
+                  <option value="4way">4方向（上下左右のみ）</option>
+                  <option value="free">全方向（360度アナログ）</option>
+                </select>
               </label>
             </div>
 

@@ -1,7 +1,37 @@
+const DIRECTION_KEY_MAP = {
+  KeyW: { x: 0, y: -1 },
+  ArrowUp: { x: 0, y: -1 },
+  KeyS: { x: 0, y: 1 },
+  ArrowDown: { x: 0, y: 1 },
+  KeyA: { x: -1, y: 0 },
+  ArrowLeft: { x: -1, y: 0 },
+  KeyD: { x: 1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+};
+
+function snapVector(x, y, mode) {
+  const len = Math.hypot(x, y);
+  if (len < 1e-4) return { x: 0, y: 0 };
+
+  if (mode === 'free') {
+    return { x, y };
+  }
+
+  const step = mode === '4way' ? Math.PI / 2 : Math.PI / 4;
+  const angle = Math.atan2(y, x);
+  const snapped = Math.round(angle / step) * step;
+  return {
+    x: Math.cos(snapped),
+    y: Math.sin(snapped),
+  };
+}
+
 export class InputManager {
   constructor(callbacks = {}) {
     this.callbacks = callbacks;
     this.keys = new Set();
+    this.directionKeyOrder = []; // Most recently pressed direction keys for crisp 4-way keyboard control
+    this.moveDirectionMode = '8way'; // 'free' | '8way' | '4way'
 
     // Virtual joystick state (touch/pointer)
     this.joyPointerId = null;
@@ -10,6 +40,7 @@ export class InputManager {
     this.joyX = 0; // -1..1
     this.joyY = 0; // -1..1
     this.joyMaxRadius = 46;
+    this.joyDeadzone = 7;
 
     // Touch action buttons
     this.touchDash = false;
@@ -24,6 +55,19 @@ export class InputManager {
     this.bindKeyboard();
   }
 
+  setMoveDirectionMode(mode) {
+    if (mode === 'free' || mode === '8way' || mode === '4way') {
+      this.moveDirectionMode = mode;
+      this.syncJoystickModeClass();
+    }
+  }
+
+  syncJoystickModeClass() {
+    if (!this.joyBaseEl) return;
+    this.joyBaseEl.classList.remove('mode-free', 'mode-8way', 'mode-4way');
+    this.joyBaseEl.classList.add(`mode-${this.moveDirectionMode}`);
+  }
+
   bindKeyboard() {
     window.addEventListener('keydown', (e) => {
       if (this.isTypingInInput(e.target)) return;
@@ -35,6 +79,10 @@ export class InputManager {
 
       if (!this.keys.has(code)) {
         this.keys.add(code);
+        if (DIRECTION_KEY_MAP[code]) {
+          this.directionKeyOrder = this.directionKeyOrder.filter((k) => k !== code);
+          this.directionKeyOrder.push(code);
+        }
         if (code === 'KeyF' && this.callbacks.onForceCast) this.callbacks.onForceCast();
         if (code === 'KeyR' && this.callbacks.onReset) this.callbacks.onReset();
         if (code === 'KeyP' && this.callbacks.onTogglePause) this.callbacks.onTogglePause();
@@ -43,10 +91,14 @@ export class InputManager {
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
+      if (DIRECTION_KEY_MAP[e.code]) {
+        this.directionKeyOrder = this.directionKeyOrder.filter((k) => k !== e.code);
+      }
     });
 
     window.addEventListener('blur', () => {
       this.keys.clear();
+      this.directionKeyOrder = [];
       this.resetTouch();
     });
   }
@@ -61,6 +113,7 @@ export class InputManager {
     this.joyZoneEl = joyZone;
     this.joyBaseEl = joyBase;
     this.joyKnobEl = joyKnob;
+    this.syncJoystickModeClass();
 
     if (joyZone) {
       joyZone.addEventListener('pointerdown', (e) => {
@@ -85,13 +138,29 @@ export class InputManager {
         const dx = cx - this.joyOriginX;
         const dy = cy - this.joyOriginY;
         const dist = Math.hypot(dx, dy);
+
+        if (dist <= this.joyDeadzone) {
+          this.joyX = 0;
+          this.joyY = 0;
+          this.updateJoystickVisual(dx * 0.5, dy * 0.5, true);
+          return;
+        }
+
         const clamped = Math.min(dist, this.joyMaxRadius);
         const angle = Math.atan2(dy, dx);
-        const nx = dist > 4 ? (Math.cos(angle) * clamped) / this.joyMaxRadius : 0;
-        const ny = dist > 4 ? (Math.sin(angle) * clamped) / this.joyMaxRadius : 0;
-        this.joyX = nx;
-        this.joyY = ny;
-        this.updateJoystickVisual(nx * this.joyMaxRadius, ny * this.joyMaxRadius, true);
+        const rawX = (Math.cos(angle) * clamped) / this.joyMaxRadius;
+        const rawY = (Math.sin(angle) * clamped) / this.joyMaxRadius;
+        const snapped = snapVector(rawX, rawY, this.moveDirectionMode);
+
+        this.joyX = snapped.x;
+        this.joyY = snapped.y;
+
+        if (this.moveDirectionMode === 'free') {
+          this.updateJoystickVisual(rawX * this.joyMaxRadius, rawY * this.joyMaxRadius, true);
+        } else {
+          const visualRadius = Math.max(clamped, this.joyMaxRadius * 0.72);
+          this.updateJoystickVisual(snapped.x * visualRadius, snapped.y * visualRadius, true);
+        }
       });
 
       const endJoy = (e) => {
@@ -181,7 +250,18 @@ export class InputManager {
     this.updateJoystickVisual(0, 0, false);
   }
 
-  getState() {
+  getKeyboardMoveVector() {
+    if (this.moveDirectionMode === '4way') {
+      // Last-key priority for crisp 4-way cardinal movement
+      for (let i = this.directionKeyOrder.length - 1; i >= 0; i--) {
+        const code = this.directionKeyOrder[i];
+        if (this.keys.has(code) && DIRECTION_KEY_MAP[code]) {
+          return DIRECTION_KEY_MAP[code];
+        }
+      }
+      return { x: 0, y: 0 };
+    }
+
     let kx = 0;
     let ky = 0;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) kx -= 1;
@@ -189,13 +269,17 @@ export class InputManager {
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) ky -= 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) ky += 1;
 
-    let moveX = kx;
-    let moveY = ky;
-    if (kx !== 0 || ky !== 0) {
-      const len = Math.hypot(kx, ky);
-      moveX /= len;
-      moveY /= len;
-    } else {
+    if (kx === 0 && ky === 0) return { x: 0, y: 0 };
+    const len = Math.hypot(kx, ky);
+    return { x: kx / len, y: ky / len };
+  }
+
+  getState() {
+    const kb = this.getKeyboardMoveVector();
+    let moveX = kb.x;
+    let moveY = kb.y;
+
+    if (moveX === 0 && moveY === 0) {
       moveX = this.joyX;
       moveY = this.joyY;
     }

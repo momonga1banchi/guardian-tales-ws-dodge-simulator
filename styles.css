@@ -459,7 +459,57 @@ kbd {
 
 .joy-base.active {
   border-color: rgba(88, 208, 255, 0.85);
-  background: rgba(24, 42, 70, 0.58);
+  background-color: rgba(24, 42, 70, 0.58);
+}
+
+.joy-base.mode-4way {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 1px),
+      rgba(150, 210, 255, 0.28) calc(50% - 1px),
+      rgba(150, 210, 255, 0.28) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - 1px),
+      rgba(150, 210, 255, 0.28) calc(50% - 1px),
+      rgba(150, 210, 255, 0.28) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    );
+}
+
+.joy-base.mode-8way {
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.24) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      -45deg,
+      transparent calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% - 0.75px),
+      rgba(150, 210, 255, 0.16) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    );
 }
 
 .joy-knob {

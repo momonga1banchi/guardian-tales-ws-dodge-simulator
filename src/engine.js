@@ -62,6 +62,257 @@ function resolveArenaBoundsAndObstacles(x, y, r, map, ignoreObstacles = false) {
   return { x: nx, y: ny, collided };
 }
 
+function isPointBlocked(x, y, clearance, map) {
+  if (x < clearance || x > map.width - clearance || y < clearance || y > map.height - clearance) {
+    return true;
+  }
+  for (const rect of map.obstacles) {
+    if (
+      x > rect.x - clearance &&
+      x < rect.x + rect.w + clearance &&
+      y > rect.y - clearance &&
+      y < rect.y + rect.h + clearance
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Returns earliest intersection t in [0, 1] between segment and expanded AABB, or null
+function segmentExpandedRectHitT(x1, y1, x2, y2, rect, pad) {
+  const minX = rect.x - pad;
+  const maxX = rect.x + rect.w + pad;
+  const minY = rect.y - pad;
+  const maxY = rect.y + rect.h + pad;
+
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let tMin = 0;
+  let tMax = 1;
+
+  if (Math.abs(dx) < 1e-8) {
+    if (x1 < minX || x1 > maxX) return null;
+  } else {
+    let tx1 = (minX - x1) / dx;
+    let tx2 = (maxX - x1) / dx;
+    if (tx1 > tx2) [tx1, tx2] = [tx2, tx1];
+    tMin = Math.max(tMin, tx1);
+    tMax = Math.min(tMax, tx2);
+    if (tMin > tMax) return null;
+  }
+
+  if (Math.abs(dy) < 1e-8) {
+    if (y1 < minY || y1 > maxY) return null;
+  } else {
+    let ty1 = (minY - y1) / dy;
+    let ty2 = (maxY - y1) / dy;
+    if (ty1 > ty2) [ty1, ty2] = [ty2, ty1];
+    tMin = Math.max(tMin, ty1);
+    tMax = Math.min(tMax, ty2);
+    if (tMin > tMax) return null;
+  }
+
+  return tMin;
+}
+
+function isSegmentClearOfObstacles(x1, y1, x2, y2, clearance, map) {
+  for (const rect of map.obstacles) {
+    if (segmentExpandedRectHitT(x1, y1, x2, y2, rect, clearance) !== null) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function clipSegmentToObstacles(x1, y1, x2, y2, clearance, map) {
+  let bestT = 1;
+  for (const rect of map.obstacles) {
+    const t = segmentExpandedRectHitT(x1, y1, x2, y2, rect, clearance);
+    if (t !== null && t < bestT) {
+      bestT = t;
+    }
+  }
+  if (bestT < 1) {
+    const safeT = Math.max(0, bestT - 0.02);
+    return {
+      x: x1 + (x2 - x1) * safeT,
+      y: y1 + (y2 - y1) * safeT,
+      clipped: true,
+    };
+  }
+  return { x: x2, y: y2, clipped: false };
+}
+
+// Lightweight 0.5-tile grid A* pathfinder for reliable obstacle navigation
+const NAV_CELL_SIZE = 0.5;
+const NAV_DIRS = [
+  { dx: 1, dy: 0, cost: 1 },
+  { dx: -1, dy: 0, cost: 1 },
+  { dx: 0, dy: 1, cost: 1 },
+  { dx: 0, dy: -1, cost: 1 },
+  { dx: 1, dy: 1, cost: Math.SQRT2 },
+  { dx: -1, dy: 1, cost: Math.SQRT2 },
+  { dx: 1, dy: -1, cost: Math.SQRT2 },
+  { dx: -1, dy: -1, cost: Math.SQRT2 },
+];
+
+function findNearestWalkableCell(cx, cy, cols, rows, blocked) {
+  const startIdx = cy * cols + cx;
+  if (!blocked[startIdx]) return { cx, cy };
+
+  for (let radius = 1; radius <= 6; radius++) {
+    let best = null;
+    let bestDistSq = Infinity;
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+        if (blocked[ny * cols + nx]) continue;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          best = { cx: nx, cy: ny };
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return { cx, cy };
+}
+
+function findNextWaypointAroundObstacles(startX, startY, goalX, goalY, clearance, map) {
+  if (map.obstacles.length === 0 || isSegmentClearOfObstacles(startX, startY, goalX, goalY, clearance, map)) {
+    return { x: goalX, y: goalY, direct: true };
+  }
+
+  const cols = Math.max(2, Math.round(map.width / NAV_CELL_SIZE));
+  const rows = Math.max(2, Math.round(map.height / NAV_CELL_SIZE));
+  const total = cols * rows;
+  const blocked = new Uint8Array(total);
+
+  for (let r = 0; r < rows; r++) {
+    const wy = (r + 0.5) * NAV_CELL_SIZE;
+    for (let c = 0; c < cols; c++) {
+      const wx = (c + 0.5) * NAV_CELL_SIZE;
+      if (isPointBlocked(wx, wy, clearance, map)) {
+        blocked[r * cols + c] = 1;
+      }
+    }
+  }
+
+  const rawStartC = clamp(Math.floor(startX / NAV_CELL_SIZE), 0, cols - 1);
+  const rawStartR = clamp(Math.floor(startY / NAV_CELL_SIZE), 0, rows - 1);
+  const rawGoalC = clamp(Math.floor(goalX / NAV_CELL_SIZE), 0, cols - 1);
+  const rawGoalR = clamp(Math.floor(goalY / NAV_CELL_SIZE), 0, rows - 1);
+
+  const startCell = findNearestWalkableCell(rawStartC, rawStartR, cols, rows, blocked);
+  const goalCell = findNearestWalkableCell(rawGoalC, rawGoalR, cols, rows, blocked);
+
+  const startIdx = startCell.cy * cols + startCell.cx;
+  const goalIdx = goalCell.cy * cols + goalCell.cx;
+  if (startIdx === goalIdx) {
+    return { x: goalX, y: goalY, direct: false };
+  }
+
+  const gScore = new Float32Array(total);
+  gScore.fill(Infinity);
+  const fScore = new Float32Array(total);
+  fScore.fill(Infinity);
+  const cameFrom = new Int32Array(total);
+  cameFrom.fill(-1);
+  const closed = new Uint8Array(total);
+  const inOpen = new Uint8Array(total);
+
+  gScore[startIdx] = 0;
+  fScore[startIdx] = hypot(goalCell.cx - startCell.cx, goalCell.cy - startCell.cy);
+  const openList = [startIdx];
+  inOpen[startIdx] = 1;
+
+  let found = false;
+
+  while (openList.length > 0) {
+    // Pick lowest fScore (grid is tiny, linear scan is < 0.03ms)
+    let bestPos = 0;
+    let bestF = fScore[openList[0]];
+    for (let i = 1; i < openList.length; i++) {
+      const f = fScore[openList[i]];
+      if (f < bestF) {
+        bestF = f;
+        bestPos = i;
+      }
+    }
+
+    const curr = openList[bestPos];
+    openList[bestPos] = openList[openList.length - 1];
+    openList.pop();
+    inOpen[curr] = 0;
+
+    if (curr === goalIdx) {
+      found = true;
+      break;
+    }
+
+    closed[curr] = 1;
+    const cx = curr % cols;
+    const cy = Math.floor(curr / cols);
+
+    for (const dir of NAV_DIRS) {
+      const nx = cx + dir.dx;
+      const ny = cy + dir.dy;
+      if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+
+      const nIdx = ny * cols + nx;
+      if (closed[nIdx] || blocked[nIdx]) continue;
+
+      // Prevent diagonal corner cutting through obstacles
+      if (dir.dx !== 0 && dir.dy !== 0) {
+        if (blocked[cy * cols + nx] || blocked[ny * cols + cx]) continue;
+      }
+
+      const tentativeG = gScore[curr] + dir.cost;
+      if (tentativeG < gScore[nIdx]) {
+        cameFrom[nIdx] = curr;
+        gScore[nIdx] = tentativeG;
+        fScore[nIdx] = tentativeG + hypot(goalCell.cx - nx, goalCell.cy - ny);
+        if (!inOpen[nIdx]) {
+          openList.push(nIdx);
+          inOpen[nIdx] = 1;
+        }
+      }
+    }
+  }
+
+  if (!found) {
+    return { x: goalX, y: goalY, direct: false };
+  }
+
+  // Reconstruct world-space path from start -> goal
+  const path = [];
+  let trace = goalIdx;
+  while (trace !== -1 && trace !== startIdx) {
+    const tx = (trace % cols + 0.5) * NAV_CELL_SIZE;
+    const ty = (Math.floor(trace / cols) + 0.5) * NAV_CELL_SIZE;
+    path.push({ x: tx, y: ty });
+    trace = cameFrom[trace];
+  }
+  path.reverse();
+
+  if (path.length === 0) {
+    return { x: goalX, y: goalY, direct: false };
+  }
+
+  // String-pulling: pick the farthest waypoint with unobstructed line-of-sight
+  for (let i = path.length - 1; i >= 0; i--) {
+    if (isSegmentClearOfObstacles(startX, startY, path[i].x, path[i].y, clearance * 0.96, map)) {
+      return { x: path[i].x, y: path[i].y, direct: false };
+    }
+  }
+
+  return { x: path[0].x, y: path[0].y, direct: false };
+}
+
 export class DodgeSimulationEngine {
   constructor(config, onEvent = null) {
     this.config = { ...config };
@@ -122,6 +373,8 @@ export class DodgeSimulationEngine {
       aiFeintTimer: 0.7,
       aiPauseTimer: 0,
       defBuffTimer: 0,
+      navWaypoint: null,
+      navRepathTick: 0,
       // Leap skill runtime fields
       leapStartX: map.daisySpawn.x,
       leapStartY: map.daisySpawn.y,
@@ -344,11 +597,18 @@ export class DodgeSimulationEngine {
     const dy = rawTargetY - startY;
     const dist = hypot(dx, dy);
 
-    let clampedDist = clamp(dist, cfg.wsLeapMinDist, cfg.wsLeapMaxDist);
-    let angle = dist > 1e-4 ? Math.atan2(dy, dx) : this.daisy.facing;
+    const clampedDist = clamp(dist, cfg.wsLeapMinDist, cfg.wsLeapMaxDist);
+    const angle = dist > 1e-4 ? Math.atan2(dy, dx) : this.daisy.facing;
 
     let tx = startX + Math.cos(angle) * clampedDist;
     let ty = startY + Math.sin(angle) * clampedDist;
+
+    // Respect obstacles along the leap path unless wall-leap is explicitly enabled
+    if (!cfg.wsCanLeapOverWalls) {
+      const clipped = clipSegmentToObstacles(startX, startY, tx, ty, cfg.daisyRadius, map);
+      tx = clipped.x;
+      ty = clipped.y;
+    }
 
     const safe = resolveArenaBoundsAndObstacles(tx, ty, cfg.daisyRadius, map, false);
     return { x: safe.x, y: safe.y, angle };
@@ -408,6 +668,18 @@ export class DodgeSimulationEngine {
         const alpha = clamp(cfg.wsHomingStrength * 0.22, 0.02, 0.45);
         d.targetX += (desired.x - d.targetX) * alpha;
         d.targetY += (desired.y - d.targetY) * alpha;
+        if (!cfg.wsCanLeapOverWalls) {
+          const clipped = clipSegmentToObstacles(
+            d.leapStartX,
+            d.leapStartY,
+            d.targetX,
+            d.targetY,
+            cfg.daisyRadius,
+            map
+          );
+          d.targetX = clipped.x;
+          d.targetY = clipped.y;
+        }
         d.facing = Math.atan2(d.targetY - d.leapStartY, d.targetX - d.leapStartX);
       }
 
@@ -429,6 +701,18 @@ export class DodgeSimulationEngine {
         const alpha = clamp(cfg.wsHomingStrength * 0.14, 0.01, 0.25);
         d.targetX += (desired.x - d.targetX) * alpha;
         d.targetY += (desired.y - d.targetY) * alpha;
+        if (!cfg.wsCanLeapOverWalls) {
+          const clipped = clipSegmentToObstacles(
+            d.leapStartX,
+            d.leapStartY,
+            d.targetX,
+            d.targetY,
+            cfg.daisyRadius,
+            map
+          );
+          d.targetX = clipped.x;
+          d.targetY = clipped.y;
+        }
         d.facing = Math.atan2(d.targetY - d.leapStartY, d.targetX - d.leapStartX);
       }
 
@@ -447,7 +731,7 @@ export class DodgeSimulationEngine {
       );
       d.x = resolved.x;
       d.y = resolved.y;
-      d.z = Math.sin(t * Math.PI) * 1.45;
+      d.z = Math.sin(t * Math.PI) * 1.35;
 
       if (this.frameCount % 2 === 0) {
         d.trail.push({ x: d.x, y: d.y, z: d.z });
@@ -507,47 +791,90 @@ export class DodgeSimulationEngine {
     const d = this.daisy;
     const cfg = this.config;
     const target = this.getLaggedPlayerPosition();
-    const dx = target.x - d.x;
-    const dy = target.y - d.y;
-    const dist = hypot(dx, dy);
+    const directDx = target.x - d.x;
+    const directDy = target.y - d.y;
+    const directDist = hypot(directDx, directDy);
 
-    if (dist > 0.01) {
-      d.facing = Math.atan2(dy, dx);
+    const navClearance = cfg.daisyRadius + 0.08;
+    const hasLineOfSight = isSegmentClearOfObstacles(
+      d.x,
+      d.y,
+      target.x,
+      target.y,
+      navClearance,
+      map
+    );
+
+    // Recompute obstacle-avoiding waypoint periodically (or immediately when LOS is blocked)
+    d.navRepathTick--;
+    if (!hasLineOfSight) {
+      if (d.navRepathTick <= 0 || !d.navWaypoint) {
+        d.navWaypoint = findNextWaypointAroundObstacles(
+          d.x,
+          d.y,
+          target.x,
+          target.y,
+          navClearance,
+          map
+        );
+        d.navRepathTick = 5;
+      }
+    } else {
+      d.navWaypoint = { x: target.x, y: target.y, direct: true };
+      d.navRepathTick = 0;
     }
+
+    const steerTarget = d.navWaypoint || target;
+    const sdx = steerTarget.x - d.x;
+    const sdy = steerTarget.y - d.y;
+    const steerDist = hypot(sdx, sdy);
 
     // Feint / strafe timer for realistic Arena pacing
     d.aiFeintTimer -= FIXED_DT;
     if (d.aiFeintTimer <= 0) {
       d.aiStrafeDir = Math.random() < 0.5 ? -1 : 1;
       d.aiFeintTimer = 0.45 + Math.random() * 0.85;
-      if (Math.random() < cfg.aiFeintIntensity * 0.55) {
+      if (hasLineOfSight && Math.random() < cfg.aiFeintIntensity * 0.55) {
         d.aiPauseTimer = 0.1 + Math.random() * 0.16;
       }
     }
 
-    if (d.aiPauseTimer > 0) {
+    if (d.aiPauseTimer > 0 && hasLineOfSight) {
       d.aiPauseTimer = Math.max(0, d.aiPauseTimer - FIXED_DT);
       d.vx *= 0.8;
       d.vy *= 0.8;
     } else {
-      const nx = dist > 1e-4 ? dx / dist : 0;
-      const ny = dist > 1e-4 ? dy / dist : 0;
-      const px = -ny * d.aiStrafeDir;
-      const py = nx * d.aiStrafeDir;
-
-      const desiredDist = d.wsCooldown <= 0.6 ? Math.min(cfg.aiCastMaxRange * 0.72, 2.8) : 3.2;
+      const nx = steerDist > 1e-4 ? sdx / steerDist : 0;
+      const ny = steerDist > 1e-4 ? sdy / steerDist : 0;
       let moveX = 0;
       let moveY = 0;
 
-      if (dist > desiredDist + 0.45) {
-        moveX = nx + px * cfg.aiFeintIntensity * 0.42;
-        moveY = ny + py * cfg.aiFeintIntensity * 0.42;
-      } else if (dist < Math.max(1.2, desiredDist - 1.1)) {
-        moveX = -nx * 0.4 + px * (0.65 + cfg.aiFeintIntensity * 0.35);
-        moveY = -ny * 0.4 + py * (0.65 + cfg.aiFeintIntensity * 0.35);
+      if (!hasLineOfSight) {
+        // Actively navigate around walls/pillars without getting stuck
+        moveX = nx;
+        moveY = ny;
       } else {
-        moveX = nx * 0.25 + px * (0.55 + cfg.aiFeintIntensity * 0.45);
-        moveY = ny * 0.25 + py * (0.55 + cfg.aiFeintIntensity * 0.45);
+        let px = -ny * d.aiStrafeDir;
+        let py = nx * d.aiStrafeDir;
+
+        // Flip strafe direction if strafing would walk directly into an obstacle
+        if (isPointBlocked(d.x + px * 0.75, d.y + py * 0.75, cfg.daisyRadius + 0.05, map)) {
+          d.aiStrafeDir *= -1;
+          px = -px;
+          py = -py;
+        }
+
+        const desiredDist = d.wsCooldown <= 0.6 ? Math.min(cfg.aiCastMaxRange * 0.75, 2.5) : 2.9;
+        if (directDist > desiredDist + 0.45) {
+          moveX = nx + px * cfg.aiFeintIntensity * 0.38;
+          moveY = ny + py * cfg.aiFeintIntensity * 0.38;
+        } else if (directDist < Math.max(1.1, desiredDist - 0.9)) {
+          moveX = -nx * 0.4 + px * (0.65 + cfg.aiFeintIntensity * 0.35);
+          moveY = -ny * 0.4 + py * (0.65 + cfg.aiFeintIntensity * 0.35);
+        } else {
+          moveX = nx * 0.25 + px * (0.55 + cfg.aiFeintIntensity * 0.45);
+          moveY = ny * 0.25 + py * (0.55 + cfg.aiFeintIntensity * 0.45);
+        }
       }
 
       const mLen = hypot(moveX, moveY);
@@ -555,8 +882,14 @@ export class DodgeSimulationEngine {
       const tvx = mLen > 1e-4 ? (moveX / mLen) * speed : 0;
       const tvy = mLen > 1e-4 ? (moveY / mLen) * speed : 0;
 
-      d.vx += (tvx - d.vx) * 0.22;
-      d.vy += (tvy - d.vy) * 0.22;
+      d.vx += (tvx - d.vx) * 0.24;
+      d.vy += (tvy - d.vy) * 0.24;
+    }
+
+    if (hasLineOfSight && directDist > 0.01) {
+      d.facing = Math.atan2(directDy, directDx);
+    } else if (hypot(d.vx, d.vy) > 0.15) {
+      d.facing = Math.atan2(d.vy, d.vx);
     }
 
     const nextX = d.x + d.vx * FIXED_DT;
@@ -565,13 +898,18 @@ export class DodgeSimulationEngine {
     d.x = resolved.x;
     d.y = resolved.y;
 
-    // Auto-cast check
+    // Auto-cast check: only cast when leap path is unobstructed (unless wall-leap is enabled)
+    const canLeapToTarget =
+      cfg.wsCanLeapOverWalls ||
+      isSegmentClearOfObstacles(d.x, d.y, target.x, target.y, cfg.daisyRadius * 0.9, map);
+
     if (
       cfg.aiAutoCast &&
+      canLeapToTarget &&
       d.wsCooldown <= 0 &&
       this.player.stunTimer <= 0 &&
-      dist >= cfg.aiCastMinRange &&
-      dist <= cfg.aiCastMaxRange
+      directDist >= cfg.aiCastMinRange &&
+      directDist <= cfg.aiCastMaxRange
     ) {
       if (d.aiDelayFrames > 0) {
         d.aiDelayFrames--;

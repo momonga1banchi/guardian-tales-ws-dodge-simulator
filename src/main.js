@@ -114,6 +114,8 @@ const hudAilment = document.getElementById('hud-ailment');
 const historyStrip = document.getElementById('history-strip');
 const btnPause = document.getElementById('btn-pause');
 const selectSpeed = document.getElementById('select-speed');
+const selectMoveMode = document.getElementById('select-move-mode');
+const selectMoveModeTop = document.getElementById('select-move-mode-top');
 const selectPreset = document.getElementById('select-preset');
 const presetDesc = document.getElementById('preset-desc');
 const selectMap = document.getElementById('select-map');
@@ -193,6 +195,9 @@ for (const [containerId, defs] of Object.entries(SLIDER_GROUPS)) {
 function syncControlsFromConfig() {
   selectMap.value = engine.config.mapId;
   selectSpeed.value = String(engine.config.timeScale);
+  selectMoveMode.value = engine.config.moveDirectionMode || '8way';
+  selectMoveModeTop.value = engine.config.moveDirectionMode || '8way';
+  input.setMoveDirectionMode(engine.config.moveDirectionMode || '8way');
   sfx.setEnabled(engine.config.soundEnabled);
 
   for (const [key, entry] of sliderElements.entries()) {
@@ -240,6 +245,17 @@ selectSpeed.addEventListener('change', () => {
   engine.updateConfig({ timeScale: Number(selectSpeed.value) });
   saveConfig(engine.config);
 });
+
+function handleMoveModeChange(mode) {
+  engine.updateConfig({ moveDirectionMode: mode });
+  input.setMoveDirectionMode(mode);
+  selectMoveMode.value = mode;
+  selectMoveModeTop.value = mode;
+  saveConfig(engine.config);
+}
+
+selectMoveMode.addEventListener('change', () => handleMoveModeChange(selectMoveMode.value));
+selectMoveModeTop.addEventListener('change', () => handleMoveModeChange(selectMoveModeTop.value));
 
 document.getElementById('btn-force-ws').addEventListener('click', () => {
   sfx.unlock();
