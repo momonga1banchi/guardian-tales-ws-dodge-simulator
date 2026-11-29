@@ -1,4 +1,4 @@
-import { ARENA_MAPS, DEFAULT_CONFIG, PRESETS, STORAGE_KEY } from './config.js';
+import { APP_VERSION, ARENA_MAPS, DEFAULT_CONFIG, PRESETS, STORAGE_KEY } from './config.js';
 import { DodgeSimulationEngine } from './engine.js';
 import { ArenaRenderer } from './renderer.js';
 import { InputManager } from './input.js';
@@ -121,6 +121,10 @@ const presetDesc = document.getElementById('preset-desc');
 const selectMap = document.getElementById('select-map');
 const settingsDrawer = document.getElementById('settings-drawer');
 const jsonBox = document.getElementById('json-box');
+const appVersionEl = document.getElementById('app-version');
+if (appVersionEl) {
+  appVersionEl.textContent = APP_VERSION;
+}
 
 function togglePause() {
   engine.paused = !engine.paused;
