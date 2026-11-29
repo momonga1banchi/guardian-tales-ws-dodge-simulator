@@ -1,4 +1,4 @@
-import { FIXED_DT } from './config.js?v=0.6.2';
+import { FIXED_DT } from './config.js?v=0.6.3';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -66,7 +66,7 @@ function hasObstacleBetween(x1, y1, x2, y2, map, pad = 0.2) {
   return false;
 }
 
-function simulatePlayerStep(x, y, vx, vy, dirX, dirY, speed, radius, map, steps) {
+function simulatePlayerStep(x, y, vx, vy, dirX, dirY, speed, radius, map, steps, solidDaisy = null) {
   let px = x;
   let py = y;
   let pvx = vx;
@@ -99,6 +99,21 @@ function simulatePlayerStep(x, y, vx, vy, dirX, dirY, speed, radius, map, steps)
         }
       }
     }
+
+    // Account for solid body collision with Daisy when she is grounded
+    if (solidDaisy) {
+      const bdx = nx - solidDaisy.x;
+      const bdy = ny - solidDaisy.y;
+      const minD = radius + solidDaisy.r;
+      const bDistSq = bdx * bdx + bdy * bdy;
+      if (bDistSq < minD * minD && bDistSq > 1e-8) {
+        const bDist = Math.sqrt(bDistSq);
+        const push = minD - bDist;
+        nx += (bdx / bDist) * push;
+        ny += (bdy / bDist) * push;
+      }
+    }
+
     px = clamp(nx, radius, map.width - radius);
     py = clamp(ny, radius, map.height - radius);
   }
@@ -265,6 +280,7 @@ export class DemoPlayerController {
 
     const behindX = -Math.cos(d.facing);
     const behindY = -Math.sin(d.facing);
+    const solidDaisy = d.state === 'LEAP' ? null : { x: d.x, y: d.y, r: cfg.daisyRadius };
 
     let bestDir = this.lockedEscapeDir || dirs[0];
     let bestScore = -Infinity;
@@ -281,7 +297,8 @@ export class DemoPlayerController {
         cfg.playerDashSpeed,
         cfg.playerRadius,
         map,
-        evalFirst
+        evalFirst,
+        solidDaisy
       );
       const posFinal = simulatePlayerStep(
         p.x,
@@ -293,7 +310,8 @@ export class DemoPlayerController {
         cfg.playerDashSpeed,
         cfg.playerRadius,
         map,
-        evalFinal
+        evalFinal,
+        solidDaisy
       );
 
       const m1 = hypot(posFirst.x - hitCx, posFirst.y - hitCy) - maxRadius;

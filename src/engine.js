@@ -1,4 +1,4 @@
-import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.6.2';
+import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.6.3';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -514,6 +514,7 @@ export class DodgeSimulationEngine {
 
     this.updatePlayer(inputState, map);
     this.updateDaisy(map);
+    this.resolveUnitCollision(map);
     this.updatePulses();
     this.updateFloatingTexts();
 
@@ -595,6 +596,93 @@ export class DodgeSimulationEngine {
     if (this.frameCount % 2 === 0) {
       p.trail.push({ x: p.x, y: p.y, dash: p.isDashing });
       if (p.trail.length > 32) p.trail.shift();
+    }
+  }
+
+  // Unit-to-unit solid body collision (enables realistic Arena body-blocking & prevents pass-through)
+  resolveUnitCollision(map) {
+    const p = this.player;
+    const d = this.daisy;
+    const cfg = this.config;
+
+    // While Daisy is airborne mid-leap, she jumps over the player cleanly
+    if (d.state === 'LEAP' && d.z > 0.22) {
+      return;
+    }
+
+    const rP = cfg.playerRadius;
+    const rD = cfg.daisyRadius;
+    const minDist = rP + rD;
+
+    // Daisy is a heavy tank and anchored during WS startup/active/recovery
+    const daisyAnchored = d.state === 'STARTUP' || d.state === 'ACTIVE' || d.state === 'RECOVERY';
+    const playerShare = daisyAnchored ? 0.92 : 0.56;
+    const daisyShare = 1 - playerShare;
+
+    for (let pass = 0; pass < 3; pass++) {
+      let dx = p.x - d.x;
+      let dy = p.y - d.y;
+      let dist = hypot(dx, dy);
+
+      if (dist >= minDist - 1e-4) break;
+
+      if (dist < 1e-5) {
+        // Exact overlap (e.g., landing directly on player): push apart along player's facing or away from center
+        const fallbackAngle = Number.isFinite(p.facing) ? p.facing : 0;
+        dx = Math.cos(fallbackAngle);
+        dy = Math.sin(fallbackAngle);
+        dist = 1;
+      }
+
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const overlap = minDist - dist;
+
+      // Attempt proportional separation, then clamp against arena walls & pillars
+      const pTargetX = p.x + nx * overlap * playerShare;
+      const pTargetY = p.y + ny * overlap * playerShare;
+      const dTargetX = d.x - nx * overlap * daisyShare;
+      const dTargetY = d.y - ny * overlap * daisyShare;
+
+      const pRes = resolveArenaBoundsAndObstacles(pTargetX, pTargetY, rP, map, false);
+      const dRes = resolveArenaBoundsAndObstacles(dTargetX, dTargetY, rD, map, false);
+
+      p.x = pRes.x;
+      p.y = pRes.y;
+      d.x = dRes.x;
+      d.y = dRes.y;
+
+      // If one unit was pinned against a wall/pillar, transfer remaining separation to the other unit
+      const remDx = p.x - d.x;
+      const remDy = p.y - d.y;
+      const remDist = hypot(remDx, remDy);
+      if (remDist < minDist - 1e-4 && remDist > 1e-5) {
+        const rnx = remDx / remDist;
+        const rny = remDy / remDist;
+        const remOverlap = minDist - remDist;
+        if (dRes.collided && !pRes.collided) {
+          const pExtra = resolveArenaBoundsAndObstacles(p.x + rnx * remOverlap, p.y + rny * remOverlap, rP, map, false);
+          p.x = pExtra.x;
+          p.y = pExtra.y;
+        } else if (pRes.collided && !dRes.collided) {
+          const dExtra = resolveArenaBoundsAndObstacles(d.x - rnx * remOverlap, d.y - rny * remOverlap, rD, map, false);
+          d.x = dExtra.x;
+          d.y = dExtra.y;
+        }
+      }
+
+      // Cancel inward relative velocity along the contact normal so units slide smoothly without jitter
+      if (pass === 0) {
+        const relVx = p.vx - d.vx;
+        const relVy = p.vy - d.vy;
+        const vn = relVx * nx + relVy * ny;
+        if (vn < 0) {
+          p.vx -= nx * vn * playerShare;
+          p.vy -= ny * vn * playerShare;
+          d.vx += nx * vn * daisyShare;
+          d.vy += ny * vn * daisyShare;
+        }
+      }
     }
   }
 
