@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.5.0';
+export const APP_VERSION = 'v0.5.1';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
@@ -93,7 +93,7 @@ export const DEFAULT_CONFIG = {
   daisyRadius: 0.48,
   wsCooldownSec: 3,
   aiCastMinRange: 0.7,
-  aiCastMaxRange: 3.7,
+  aiCastMaxRange: 2.9,
   aiFeintIntensity: 1,
   aiCastDelayJitterFrames: 48,
   aiAutoCast: true,
@@ -110,9 +110,9 @@ export const DEFAULT_CONFIG = {
   // Hitbox & Multi-hit (Ice pillars & shockwave)
   wsHitCount: 2,
   wsHitIntervalFrames: 12,
-  wsBaseRadius: 2.4,
+  wsBaseRadius: 2.55,
   wsExpandPerHit: 0,
-  wsForwardOffset: 0.35,
+  wsForwardOffset: 0.7,
   wsAilmentPerHit: 17,
   wsRecoveryFrames: 20,
 
@@ -128,8 +128,8 @@ export const DEFAULT_CONFIG = {
 
   // Practice & Visual Overlays
   showHitboxes: true,
-  showRangeRing: false,
-  showLandingMarker: false,
+  showRangeRing: true,
+  showLandingMarker: true,
   showLagGhost: true,
   showTrails: true,
   soundEnabled: true,
@@ -138,27 +138,27 @@ export const DEFAULT_CONFIG = {
 export const PRESETS = {
   standardArena: {
     label: '標準アリーナ（実戦チューニング）',
-    description: '実機ベース調整（2段・半径2.4t・跳躍13f・追尾強・遅延80ms）',
+    description: '実機ベース調整（2段・半径2.55t・前方0.7t・射程2.9t・遅延80ms）',
     patch: {
       wsCooldownSec: 3,
       wsStartupFrames: 11,
       wsLeapFrames: 13,
       wsLeapMaxDist: 3.2,
-      aiCastMaxRange: 3.7,
+      aiCastMaxRange: 2.9,
       wsHomingFrames: 7,
       wsHomingStrength: 1,
       wsHitCount: 2,
       wsHitIntervalFrames: 12,
-      wsBaseRadius: 2.4,
+      wsBaseRadius: 2.55,
       wsExpandPerHit: 0,
-      wsForwardOffset: 0.35,
+      wsForwardOffset: 0.7,
       wsAilmentPerHit: 17,
       networkLagMs: 80,
       aiFeintIntensity: 1,
       aiCastDelayJitterFrames: 48,
       showHitboxes: true,
-      showRangeRing: false,
-      showLandingMarker: false,
+      showRangeRing: true,
+      showLandingMarker: true,
       showLagGhost: true,
     },
   },
@@ -170,19 +170,20 @@ export const PRESETS = {
       wsStartupFrames: 11,
       wsLeapFrames: 13,
       wsLeapMaxDist: 3.2,
-      aiCastMaxRange: 3.7,
+      aiCastMaxRange: 2.9,
       wsHomingFrames: 7,
       wsHomingStrength: 1,
       wsHitCount: 2,
       wsHitIntervalFrames: 12,
-      wsBaseRadius: 2.4,
+      wsBaseRadius: 2.55,
       wsExpandPerHit: 0,
-      wsForwardOffset: 0.35,
+      wsForwardOffset: 0.7,
       wsAilmentPerHit: 17,
       networkLagMs: 0,
       aiFeintIntensity: 0.5,
       aiCastDelayJitterFrames: 16,
       showHitboxes: true,
+      showRangeRing: true,
       showLandingMarker: true,
     },
   },
@@ -194,25 +195,27 @@ export const PRESETS = {
       wsStartupFrames: 11,
       wsLeapFrames: 13,
       wsLeapMaxDist: 3.2,
-      aiCastMaxRange: 3.7,
+      aiCastMaxRange: 2.9,
       wsHomingFrames: 7,
       wsHomingStrength: 1,
       wsHitCount: 2,
       wsHitIntervalFrames: 12,
-      wsBaseRadius: 2.4,
+      wsBaseRadius: 2.55,
       wsExpandPerHit: 0,
+      wsForwardOffset: 0.7,
       wsAilmentPerHit: 17,
       networkLagMs: 160,
       aiFeintIntensity: 1,
       aiCastDelayJitterFrames: 48,
       showHitboxes: true,
+      showRangeRing: false,
       showLandingMarker: false,
       showLagGhost: true,
     },
   },
   blindMatch: {
     label: '実戦モード（補助表示OFF）',
-    description: 'ヒットボックスやラグゴーストを消し、モーションとエフェクトだけで回避',
+    description: 'ヒットボックスや着地予測を消し、モーションとエフェクトだけで回避',
     patch: {
       wsCooldownSec: 3,
       networkLagMs: 80,
@@ -227,4 +230,4 @@ export const PRESETS = {
   },
 };
 
-export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v5';
+export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v6';
