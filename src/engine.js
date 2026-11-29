@@ -1,4 +1,4 @@
-import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.6.4';
+import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.7.0';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -63,9 +63,13 @@ function resolveArenaBoundsAndObstacles(x, y, r, map, ignoreObstacles = false) {
 }
 
 // Treat the other grounded character as a solid obstacle (no mutual pushing/knockback).
+// Includes realistic front-contact snagging so walking nearly head-on into an opponent blocks your path
+// (matching Guardian Tales 8-way/4-way Arena body-blocking) instead of sliding frictionlessly around.
 function resolveMoveAgainstSolidUnit(prevX, prevY, nextX, nextY, myR, otherX, otherY, otherR, map) {
   const minDist = myR + otherR;
-  const prevDist = hypot(prevX - otherX, prevY - otherY);
+  const prevDx = prevX - otherX;
+  const prevDy = prevY - otherY;
+  const prevDist = hypot(prevDx, prevDy);
   const dx = nextX - otherX;
   const dy = nextY - otherY;
   const nextDist = hypot(dx, dy);
@@ -83,11 +87,33 @@ function resolveMoveAgainstSolidUnit(prevX, prevY, nextX, nextY, myR, otherX, ot
     return { x: prevX, y: prevY, blocked: true };
   }
 
-  if (nextDist < 1e-6) {
+  if (nextDist < 1e-6 || prevDist < 1e-6) {
     return { x: prevX, y: prevY, blocked: true };
   }
 
-  // Clamp moving unit strictly onto the outer boundary of the other unit's circle (like a pillar)
+  // Front-contact friction/snag: if moving within ~35 deg of head-on into the other character,
+  // halt cleanly at contact instead of slipping sideways around them.
+  const moveDx = nextX - prevX;
+  const moveDy = nextY - prevY;
+  const moveLen = hypot(moveDx, moveDy);
+  if (moveLen > 1e-6) {
+    const normalX = prevDx / prevDist;
+    const normalY = prevDy / prevDist;
+    const approachCos = (moveDx / moveLen) * normalX + (moveDy / moveLen) * normalY;
+    if (approachCos < -0.82) {
+      // Stop right at tangent contact distance along the line between centers
+      const stopDist = Math.max(prevDist - Math.max(0, prevDist - minDist), minDist);
+      const sx = otherX + normalX * stopDist;
+      const sy = otherY + normalY * stopDist;
+      const wallSafe = resolveArenaBoundsAndObstacles(sx, sy, myR, map, false);
+      if (hypot(wallSafe.x - otherX, wallSafe.y - otherY) >= minDist - 1e-3) {
+        return { x: wallSafe.x, y: wallSafe.y, blocked: true };
+      }
+      return { x: prevX, y: prevY, blocked: true };
+    }
+  }
+
+  // Angled contact (> ~35 deg): slide around outer boundary cleanly, clamped by walls/pillars
   const nx = otherX + (dx / nextDist) * minDist;
   const ny = otherY + (dy / nextDist) * minDist;
   const wallSafe = resolveArenaBoundsAndObstacles(nx, ny, myR, map, false);
@@ -895,17 +921,19 @@ export class DodgeSimulationEngine {
     const sdy = steerTarget.y - d.y;
     const steerDist = hypot(sdx, sdy);
 
-    // Feint / strafe timer for realistic Arena pacing
+    const closePressureZone = directDist < 1.85;
+
+    // Feint / strafe timer for realistic Arena pacing at mid-range
     d.aiFeintTimer -= FIXED_DT;
     if (d.aiFeintTimer <= 0) {
       d.aiStrafeDir = Math.random() < 0.5 ? -1 : 1;
       d.aiFeintTimer = 0.45 + Math.random() * 0.85;
-      if (hasLineOfSight && Math.random() < cfg.aiFeintIntensity * 0.55) {
+      if (hasLineOfSight && !closePressureZone && Math.random() < cfg.aiFeintIntensity * 0.55) {
         d.aiPauseTimer = 0.1 + Math.random() * 0.16;
       }
     }
 
-    if (d.aiPauseTimer > 0 && hasLineOfSight) {
+    if (d.aiPauseTimer > 0 && hasLineOfSight && !closePressureZone) {
       d.aiPauseTimer = Math.max(0, d.aiPauseTimer - FIXED_DT);
       d.vx *= 0.8;
       d.vy *= 0.8;
@@ -919,7 +947,16 @@ export class DodgeSimulationEngine {
         // Actively navigate around walls/pillars without getting stuck
         moveX = nx;
         moveY = ny;
+      } else if (closePressureZone) {
+        // Close-range tank pressure: stop backing away or dodging sideways;
+        // step directly into the player's path so authentic Arena body-blocking occurs!
+        const interceptX = target.x + this.player.vx * 0.16 - d.x;
+        const interceptY = target.y + this.player.vy * 0.16 - d.y;
+        const iLen = hypot(interceptX, interceptY);
+        moveX = iLen > 1e-4 ? interceptX / iLen : nx;
+        moveY = iLen > 1e-4 ? interceptY / iLen : ny;
       } else {
+        // Mid-range feint & spacing (keeps the lively Arena mind-games!)
         let px = -ny * d.aiStrafeDir;
         let py = nx * d.aiStrafeDir;
 
@@ -930,16 +967,13 @@ export class DodgeSimulationEngine {
           py = -py;
         }
 
-        const desiredDist = d.wsCooldown <= 0.6 ? Math.min(cfg.aiCastMaxRange * 0.75, 2.5) : 2.9;
-        if (directDist > desiredDist + 0.45) {
-          moveX = nx + px * cfg.aiFeintIntensity * 0.38;
-          moveY = ny + py * cfg.aiFeintIntensity * 0.38;
-        } else if (directDist < Math.max(1.1, desiredDist - 0.9)) {
-          moveX = -nx * 0.4 + px * (0.65 + cfg.aiFeintIntensity * 0.35);
-          moveY = -ny * 0.4 + py * (0.65 + cfg.aiFeintIntensity * 0.35);
+        const desiredDist = d.wsCooldown <= 0.6 ? Math.min(cfg.aiCastMaxRange * 0.78, 2.3) : 2.6;
+        if (directDist > desiredDist + 0.4) {
+          moveX = nx + px * cfg.aiFeintIntensity * 0.36;
+          moveY = ny + py * cfg.aiFeintIntensity * 0.36;
         } else {
-          moveX = nx * 0.25 + px * (0.55 + cfg.aiFeintIntensity * 0.45);
-          moveY = ny * 0.25 + py * (0.55 + cfg.aiFeintIntensity * 0.45);
+          moveX = nx * 0.35 + px * (0.5 + cfg.aiFeintIntensity * 0.42);
+          moveY = ny * 0.35 + py * (0.5 + cfg.aiFeintIntensity * 0.42);
         }
       }
 

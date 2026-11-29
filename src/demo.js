@@ -1,4 +1,4 @@
-import { FIXED_DT } from './config.js?v=0.6.4';
+import { FIXED_DT } from './config.js?v=0.7.0';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -6,6 +6,60 @@ function clamp(v, min, max) {
 
 function hypot(dx, dy) {
   return Math.sqrt(dx * dx + dy * dy);
+}
+
+function segmentExpandedRectHitT(x1, y1, x2, y2, rect, pad) {
+  const minX = rect.x - pad;
+  const maxX = rect.x + rect.w + pad;
+  const minY = rect.y - pad;
+  const maxY = rect.y + rect.h + pad;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let tMin = 0;
+  let tMax = 1;
+
+  if (Math.abs(dx) < 1e-8) {
+    if (x1 < minX || x1 > maxX) return null;
+  } else {
+    let t1 = (minX - x1) / dx;
+    let t2 = (maxX - x1) / dx;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tMin = Math.max(tMin, t1);
+    tMax = Math.min(tMax, t2);
+    if (tMin > tMax) return null;
+  }
+
+  if (Math.abs(dy) < 1e-8) {
+    if (y1 < minY || y1 > maxY) return null;
+  } else {
+    let t1 = (minY - y1) / dy;
+    let t2 = (maxY - y1) / dy;
+    if (t1 > t2) [t1, t2] = [t2, t1];
+    tMin = Math.max(tMin, t1);
+    tMax = Math.min(tMax, t2);
+    if (tMin > tMax) return null;
+  }
+  return tMin;
+}
+
+function hasObstacleBetween(x1, y1, x2, y2, map, pad = 0.25) {
+  for (const rect of map.obstacles) {
+    if (segmentExpandedRectHitT(x1, y1, x2, y2, rect, pad) !== null) return true;
+  }
+  return false;
+}
+
+function clipSegmentToObstacles(x1, y1, x2, y2, pad, map) {
+  let bestT = 1;
+  for (const rect of map.obstacles) {
+    const t = segmentExpandedRectHitT(x1, y1, x2, y2, rect, pad);
+    if (t !== null && t < bestT) bestT = t;
+  }
+  if (bestT < 1) {
+    const safeT = Math.max(0, bestT - 0.02);
+    return { x: x1 + (x2 - x1) * safeT, y: y1 + (y2 - y1) * safeT, clipped: true };
+  }
+  return { x: x2, y: y2, clipped: false };
 }
 
 function isPointNearObstacle(x, y, pad, map) {
@@ -25,47 +79,6 @@ function isPointNearObstacle(x, y, pad, map) {
   return false;
 }
 
-function segmentIntersectsRect(x1, y1, x2, y2, rect, pad = 0) {
-  const minX = rect.x - pad;
-  const maxX = rect.x + rect.w + pad;
-  const minY = rect.y - pad;
-  const maxY = rect.y + rect.h + pad;
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  let tMin = 0;
-  let tMax = 1;
-
-  if (Math.abs(dx) < 1e-8) {
-    if (x1 < minX || x1 > maxX) return false;
-  } else {
-    let t1 = (minX - x1) / dx;
-    let t2 = (maxX - x1) / dx;
-    if (t1 > t2) [t1, t2] = [t2, t1];
-    tMin = Math.max(tMin, t1);
-    tMax = Math.min(tMax, t2);
-    if (tMin > tMax) return false;
-  }
-
-  if (Math.abs(dy) < 1e-8) {
-    if (y1 < minY || y1 > maxY) return false;
-  } else {
-    let t1 = (minY - y1) / dy;
-    let t2 = (maxY - y1) / dy;
-    if (t1 > t2) [t1, t2] = [t2, t1];
-    tMin = Math.max(tMin, t1);
-    tMax = Math.min(tMax, t2);
-    if (tMin > tMax) return false;
-  }
-  return true;
-}
-
-function hasObstacleBetween(x1, y1, x2, y2, map, pad = 0.2) {
-  for (const rect of map.obstacles) {
-    if (segmentIntersectsRect(x1, y1, x2, y2, rect, pad)) return true;
-  }
-  return false;
-}
-
 function simulatePlayerStep(x, y, vx, vy, dirX, dirY, speed, radius, map, steps, solidDaisy = null) {
   let px = x;
   let py = y;
@@ -74,6 +87,8 @@ function simulatePlayerStep(x, y, vx, vy, dirX, dirY, speed, radius, map, steps,
   const blend = 1 - Math.exp(-42 * FIXED_DT);
 
   for (let i = 0; i < steps; i++) {
+    const prevX = px;
+    const prevY = py;
     const tvx = dirX * speed;
     const tvy = dirY * speed;
     pvx += (tvx - pvx) * blend;
@@ -94,30 +109,47 @@ function simulatePlayerStep(x, y, vx, vy, dirX, dirY, speed, radius, map, steps,
           nx += (dx / d) * push;
           ny += (dy / d) * push;
         } else {
-          nx = px;
-          ny = py;
+          nx = prevX;
+          ny = prevY;
         }
       }
     }
 
-    // Account for solid body collision with Daisy when she is grounded
+    // Mirror engine's solid non-pushing collision + front-contact snag with grounded Daisy
     if (solidDaisy) {
+      const minD = radius + solidDaisy.r;
       const bdx = nx - solidDaisy.x;
       const bdy = ny - solidDaisy.y;
-      const minD = radius + solidDaisy.r;
-      const bDistSq = bdx * bdx + bdy * bdy;
-      if (bDistSq < minD * minD && bDistSq > 1e-8) {
-        const bDist = Math.sqrt(bDistSq);
-        const push = minD - bDist;
-        nx += (bdx / bDist) * push;
-        ny += (bdy / bDist) * push;
+      const bDist = hypot(bdx, bdy);
+      if (bDist < minD) {
+        const pdx = prevX - solidDaisy.x;
+        const pdy = prevY - solidDaisy.y;
+        const pDist = hypot(pdx, pdy);
+        if (pDist < minD - 1e-3) {
+          if (bDist < pDist) {
+            nx = prevX;
+            ny = prevY;
+          }
+        } else if (bDist > 1e-6 && pDist > 1e-6) {
+          const mdx = nx - prevX;
+          const mdy = ny - prevY;
+          const mLen = hypot(mdx, mdy);
+          const approachCos = mLen > 1e-6 ? (mdx / mLen) * (pdx / pDist) + (mdy / mLen) * (pdy / pDist) : 0;
+          if (approachCos < -0.82) {
+            nx = prevX;
+            ny = prevY;
+          } else {
+            nx = solidDaisy.x + (bdx / bDist) * minD;
+            ny = solidDaisy.y + (bdy / bDist) * minD;
+          }
+        }
       }
     }
 
     px = clamp(nx, radius, map.width - radius);
     py = clamp(ny, radius, map.height - radius);
   }
-  return { x: px, y: py };
+  return { x: px, y: py, vx: pvx, vy: pvy };
 }
 
 function getCandidateDirections(moveMode) {
@@ -129,7 +161,7 @@ function getCandidateDirections(moveMode) {
       { x: 0, y: -1 },
     ];
   }
-  const count = moveMode === 'free' ? 16 : 8;
+  const count = moveMode === 'free' ? 12 : 8;
   const dirs = [];
   for (let i = 0; i < count; i++) {
     const ang = (i / count) * Math.PI * 2;
@@ -142,7 +174,6 @@ export class DemoPlayerController {
   constructor() {
     this.active = false;
     this.orbitDir = 1;
-    this.pillarDir = 1;
     this.pillarLockId = -1;
     this.pillarSprintDir = null;
     this.pillarSprintTimer = 0;
@@ -163,7 +194,7 @@ export class DemoPlayerController {
     }
   }
 
-  pickBestDirection(targetVecX, targetVecY, dirs, p, cfg, map, evalSteps = 10) {
+  pickBestDirection(targetVecX, targetVecY, dirs, p, cfg, map, evalSteps = 10, solidDaisy = null) {
     const tLen = Math.max(1e-5, hypot(targetVecX, targetVecY));
     const tx = targetVecX / tLen;
     const ty = targetVecY / tLen;
@@ -183,11 +214,12 @@ export class DemoPlayerController {
         cfg.playerDashSpeed,
         cfg.playerRadius,
         map,
-        evalSteps
+        evalSteps,
+        solidDaisy
       );
       const travel = hypot(end.x - p.x, end.y - p.y);
       const expected = cfg.playerDashSpeed * (evalSteps * FIXED_DT) * 0.68;
-      const blockedPenalty = travel < expected ? (expected - travel) * 3.8 : 0;
+      const blockedPenalty = travel < expected ? (expected - travel) * 4.2 : 0;
       const score = align * 2.5 - blockedPenalty;
 
       if (score > bestScore) {
@@ -211,144 +243,172 @@ export class DemoPlayerController {
 
     const isThreat = d.state === 'STARTUP' || d.state === 'LEAP' || d.state === 'ACTIVE';
     if (isThreat) {
-      // If we just launched a pillar corner-cut sprint and it cleanly puts the pillar between us & Daisy, finish the sprint!
-      if (
-        this.pillarSprintTimer > 0 &&
-        this.pillarSprintDir &&
-        d.state !== 'ACTIVE' &&
-        !cfg.wsCanLeapOverWalls
-      ) {
-        const proj = simulatePlayerStep(
-          p.x,
-          p.y,
-          p.vx,
-          p.vy,
-          this.pillarSprintDir.x,
-          this.pillarSprintDir.y,
-          cfg.playerDashSpeed,
-          cfg.playerRadius,
-          map,
-          16
-        );
-        if (hasObstacleBetween(d.x, d.y, proj.x, proj.y, map, 0.2)) {
-          this.pillarSprintTimer -= FIXED_DT;
-          this.statusText = '柱の角抜け完全回避!';
-          const input = {
-            moveX: this.pillarSprintDir.x,
-            moveY: this.pillarSprintDir.y,
-            dash: true,
-            attack: false,
-          };
-          this.lastInput = input;
-          return input;
-        }
-      }
-
-      const input = this.computeDodgeInput(p, d, cfg, map, dirs);
+      const input = this.computeTwoStepDodge(p, d, cfg, map, dirs);
       this.lastInput = input;
       return input;
     }
 
     this.lockedEscapeDir = null;
-    const input =
-      map.obstacles.length > 0
-        ? this.computePillarKiteInput(p, d, cfg, map, dirs)
-        : this.computeOpenBaitInput(p, d, cfg, map, dirs);
+    const input = this.computeOpenSpaceBaitInput(p, d, cfg, map, dirs);
     this.lastInput = input;
     return input;
   }
 
-  computeDodgeInput(p, d, cfg, map, dirs) {
+  // Two-step curved trajectory planner: handles sidestepping around Daisy's solid body and rounding pillar corners!
+  computeTwoStepDodge(p, d, cfg, map, dirs) {
     const maxRadius =
       cfg.wsBaseRadius + Math.max(0, cfg.wsHitCount - 1) * cfg.wsExpandPerHit + cfg.playerRadius;
 
-    const landX = d.state === 'ACTIVE' ? d.landX : d.targetX;
-    const landY = d.state === 'ACTIVE' ? d.landY : d.targetY;
-    const hitCx = landX + Math.cos(d.facing) * cfg.wsForwardOffset;
-    const hitCy = landY + Math.sin(d.facing) * cfg.wsForwardOffset;
+    let estLandX = d.state === 'ACTIVE' ? d.landX : d.targetX;
+    let estLandY = d.state === 'ACTIVE' ? d.landY : d.targetY;
+    if (d.state !== 'ACTIVE' && !cfg.wsCanLeapOverWalls) {
+      const clipped = clipSegmentToObstacles(d.x, d.y, estLandX, estLandY, cfg.daisyRadius, map);
+      estLandX = clipped.x;
+      estLandY = clipped.y;
+    }
+
+    const hitCx = estLandX + Math.cos(d.facing) * cfg.wsForwardOffset;
+    const hitCy = estLandY + Math.sin(d.facing) * cfg.wsForwardOffset;
 
     const lagFrames = cfg.lagAffectsVisualCue ? Math.round((cfg.networkLagMs / 1000) * 60) : 0;
     const totalCastToLand = Math.max(1, Math.round(cfg.wsStartupFrames + cfg.wsLeapFrames));
     const framesToLand =
-      d.state === 'ACTIVE'
-        ? 0
-        : Math.max(2, totalCastToLand - d.castTotalFrame - lagFrames);
-    const pulseSpan = Math.max(4, (cfg.wsHitCount - 1) * cfg.wsHitIntervalFrames + 2);
+      d.state === 'ACTIVE' ? 0 : Math.max(2, totalCastToLand - d.castTotalFrame - lagFrames);
+    const pulseInterval = Math.max(1, Math.round(cfg.wsHitIntervalFrames));
+    const totalActiveFrames = Math.max(4, (cfg.wsHitCount - 1) * pulseInterval);
 
-    const evalFirst = clamp(framesToLand + 1, 2, 24);
-    const evalFinal = clamp(framesToLand + pulseSpan, 6, 36);
+    // Remaining frames to hit #1 and final hit
+    let evalFirst = clamp(framesToLand + 1, 2, 24);
+    let evalFinal = clamp(framesToLand + totalActiveFrames + 1, 6, 38);
+    if (d.state === 'ACTIVE') {
+      // Focus strictly on escaping remaining pulses (e.g., hit #2) cleanly!
+      const rem = Math.max(2, totalActiveFrames - d.stateFrame + 2);
+      evalFirst = Math.min(rem, 6);
+      evalFinal = rem;
+    }
 
+    const step1Frames = Math.min(6, evalFirst);
+    const step2ToFirst = Math.max(0, evalFirst - step1Frames);
+    const step2ToFinal = Math.max(2, evalFinal - step1Frames);
+
+    const solidDaisyNow = d.state === 'LEAP' ? null : { x: d.x, y: d.y, r: cfg.daisyRadius };
+    const solidDaisyLater = d.state === 'ACTIVE' ? { x: d.landX, y: d.landY, r: cfg.daisyRadius } : null;
     const behindX = -Math.cos(d.facing);
     const behindY = -Math.sin(d.facing);
-    const solidDaisy = d.state === 'LEAP' ? null : { x: d.x, y: d.y, r: cfg.daisyRadius };
 
     let bestDir = this.lockedEscapeDir || dirs[0];
     let bestScore = -Infinity;
     let bestTag = '範囲外へダッシュ回避!';
 
-    for (const dir of dirs) {
-      const posFirst = simulatePlayerStep(
+    for (const d1 of dirs) {
+      // Phase 1: short initial move (can sidestep Daisy's solid body or clear a pillar edge)
+      const mid = simulatePlayerStep(
         p.x,
         p.y,
         p.vx,
         p.vy,
-        dir.x,
-        dir.y,
+        d1.x,
+        d1.y,
         cfg.playerDashSpeed,
         cfg.playerRadius,
         map,
-        evalFirst,
-        solidDaisy
-      );
-      const posFinal = simulatePlayerStep(
-        p.x,
-        p.y,
-        p.vx,
-        p.vy,
-        dir.x,
-        dir.y,
-        cfg.playerDashSpeed,
-        cfg.playerRadius,
-        map,
-        evalFinal,
-        solidDaisy
+        step1Frames,
+        solidDaisyNow
       );
 
-      const m1 = hypot(posFirst.x - hitCx, posFirst.y - hitCy) - maxRadius;
-      const m2 = hypot(posFinal.x - hitCx, posFinal.y - hitCy) - maxRadius;
+      // Phase 2: pick best continuation direction from mid-point
+      let bestContScore = -Infinity;
+      let bestContTag = '範囲外へダッシュ回避!';
 
-      const behindDot = dir.x * behindX + dir.y * behindY;
-      const clearBoth = m1 > 0.05 && m2 > 0.05 ? 6.5 : 0;
-      const clearFirst = m1 > 0.02 ? 4.0 : 0;
-      const blockedByPillar =
-        map.obstacles.length > 0 &&
-        !cfg.wsCanLeapOverWalls &&
-        hasObstacleBetween(d.x, d.y, posFirst.x, posFirst.y, map, 0.25);
+      for (const d2 of dirs) {
+        const posFirst =
+          step2ToFirst > 0
+            ? simulatePlayerStep(
+                mid.x,
+                mid.y,
+                mid.vx,
+                mid.vy,
+                d2.x,
+                d2.y,
+                cfg.playerDashSpeed,
+                cfg.playerRadius,
+                map,
+                step2ToFirst,
+                solidDaisyLater
+              )
+            : mid;
 
-      const travel = hypot(posFirst.x - p.x, posFirst.y - p.y);
-      const expected = cfg.playerDashSpeed * (evalFirst * FIXED_DT) * 0.65;
-      const stuckPenalty = travel < expected ? (expected - travel) * 3.5 : 0;
+        const posFinal = simulatePlayerStep(
+          mid.x,
+          mid.y,
+          mid.vx,
+          mid.vy,
+          d2.x,
+          d2.y,
+          cfg.playerDashSpeed,
+          cfg.playerRadius,
+          map,
+          step2ToFinal,
+          solidDaisyLater
+        );
 
-      let score =
-        Math.min(m1, m2) * 5.2 +
-        m1 * 3.2 +
-        m2 * 1.4 +
-        clearBoth +
-        clearFirst +
-        behindDot * 1.35 -
-        stuckPenalty;
+        const m1 = hypot(posFirst.x - hitCx, posFirst.y - hitCy) - maxRadius;
+        const m2 = hypot(posFinal.x - hitCx, posFinal.y - hitCy) - maxRadius;
 
-      if (this.lockedEscapeDir) {
-        const same = dir.x * this.lockedEscapeDir.x + dir.y * this.lockedEscapeDir.y;
-        score += same * 0.45;
+        const clearBoth = m1 > 0.05 && m2 > 0.05 ? 12.0 : 0;
+        const clearFinal = m2 > 0.05 ? 8.5 : 0;
+        const clearFirst = m1 > 0.05 ? 5.0 : 0;
+
+        // Reward behind-Daisy cut during startup/leap; during ACTIVE prioritize pure fastest exit from hit #2!
+        const netDx = posFinal.x - p.x;
+        const netDy = posFinal.y - p.y;
+        const netDist = Math.max(0.01, hypot(netDx, netDy));
+        const behindAlign = (netDx / netDist) * behindX + (netDy / netDist) * behindY;
+        const behindBonus = d.state === 'ACTIVE' ? 0 : behindAlign * 1.15;
+
+        // Avoid ending trapped right in an outer corner
+        const wallMargin = Math.min(
+          posFinal.x,
+          map.width - posFinal.x,
+          posFinal.y,
+          map.height - posFinal.y
+        );
+        const cornerPenalty = wallMargin < 1.1 ? (1.1 - wallMargin) * 1.4 : 0;
+
+        // Prefer smooth direction continuity between step1 and step2 when equally safe
+        const turnSmooth = (d1.x * d2.x + d1.y * d2.y) * 0.2;
+
+        const score =
+          d.state === 'ACTIVE'
+            ? m2 * 9.0 + m1 * 1.5 + clearFinal + turnSmooth - cornerPenalty
+            : Math.min(m1, m2) * 5.0 +
+              m1 * 3.0 +
+              m2 * 4.2 +
+              clearBoth +
+              clearFinal +
+              clearFirst +
+              behindBonus +
+              turnSmooth -
+              cornerPenalty;
+
+        if (score > bestContScore) {
+          bestContScore = score;
+          if (m1 > 0 && m2 > 0) bestContTag = '完全回避!';
+          else if (d.state === 'ACTIVE') bestContTag = '2段目を範囲外へ回避!';
+          else if (behindAlign > 0.3) bestContTag = 'すれ違い裏回り回避!';
+          else bestContTag = '範囲外へダッシュ回避!';
+        }
       }
 
-      if (score > bestScore) {
-        bestScore = score;
-        bestDir = dir;
-        if (blockedByPillar && m1 > -0.1) bestTag = '柱の角抜け回避!';
-        else if (behindDot > 0.3) bestTag = 'すれ違い裏回り回避!';
-        else bestTag = '範囲外へダッシュ回避!';
+      // Mild hysteresis so the pad doesn't flicker frame-to-frame
+      if (this.lockedEscapeDir) {
+        bestContScore += (d1.x * this.lockedEscapeDir.x + d1.y * this.lockedEscapeDir.y) * 0.35;
+      }
+
+      if (bestContScore > bestScore) {
+        bestScore = bestContScore;
+        bestDir = d1;
+        bestTag = bestContTag;
       }
     }
 
@@ -363,138 +423,10 @@ export class DemoPlayerController {
     };
   }
 
-  // Authentic Arena 4-pillar technique:
-  // Stay at the corner edge to bait Daisy's WS at ~2.2-2.7t, then immediately dash along the pillar's
-  // far side so Daisy's leap clips the pillar corner -> clean 0-hit PERFECT DODGE!
-  computePillarKiteInput(p, d, cfg, map, dirs) {
-    let bestObsIdx = this.pillarLockId;
-    if (bestObsIdx < 0 || bestObsIdx >= map.obstacles.length) bestObsIdx = 0;
-
-    let bestObsDist = Infinity;
-    for (let i = 0; i < map.obstacles.length; i++) {
-      const o = map.obstacles[i];
-      const ox = o.x + o.w / 2;
-      const oy = o.y + o.h / 2;
-      const dist = hypot(p.x - ox, p.y - oy) + (i === this.pillarLockId ? -1.8 : 0);
-      if (dist < bestObsDist) {
-        bestObsDist = dist;
-        bestObsIdx = i;
-      }
-    }
-    this.pillarLockId = bestObsIdx;
-
-    const obs = map.obstacles[bestObsIdx];
-    const ox = obs.x + obs.w / 2;
-    const oy = obs.y + obs.h / 2;
-    const halfW = obs.w * 0.5 + cfg.playerRadius + 0.32;
-    const halfH = obs.h * 0.5 + cfg.playerRadius + 0.32;
-
-    // 4 tight corner waypoints in clockwise order around the pillar
-    const corners = [
-      { x: ox - halfW, y: oy - halfH }, // 0: TL
-      { x: ox + halfW, y: oy - halfH }, // 1: TR
-      { x: ox + halfW, y: oy + halfH }, // 2: BR
-      { x: ox - halfW, y: oy + halfH }, // 3: BL
-    ];
-
-    const angP = Math.atan2(p.y - oy, p.x - ox);
-    const angD = Math.atan2(d.y - oy, d.x - ox);
-    let diff = angP - angD;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-
-    // Orbit direction away from Daisy around the pillar
-    const stepSign = diff >= 0 ? 1 : -1;
-    const distToDaisy = hypot(d.x - p.x, d.y - p.y);
-    const hasLOS = !hasObstacleBetween(d.x, d.y, p.x, p.y, map, 0.35);
-
-    // Find which corner is closest to player
-    let curCorner = 0;
-    let minCDist = Infinity;
-    for (let i = 0; i < 4; i++) {
-      const cd = hypot(corners[i].x - p.x, corners[i].y - p.y);
-      if (cd < minCDist) {
-        minCDist = cd;
-        curCorner = i;
-      }
-    }
-
-    // Next corner around the pillar away from Daisy
-    const nextIdx = (curCorner + (stepSign > 0 ? 1 : 3)) % 4;
-    const nextCorner = corners[nextIdx];
-
-    if (d.wsCooldown <= 0.35) {
-      // Continue committed corner-cut sprint cleanly past the pillar flank
-      if (this.pillarSprintTimer > 0 && this.pillarSprintDir) {
-        this.pillarSprintTimer -= FIXED_DT;
-        this.statusText = '柱の角抜けダッシュ!';
-        return {
-          moveX: this.pillarSprintDir.x,
-          moveY: this.pillarSprintDir.y,
-          dash: true,
-          attack: false,
-        };
-      }
-
-      // Pick the corner where Daisy has LOS at ~2.2-2.8t AND stepping along the pillar edge immediately puts the pillar between us!
-      let baitIdx = curCorner;
-      let bestBaitScore = -Infinity;
-      for (let i = 0; i < 4; i++) {
-        const c = corners[i];
-        const dc = hypot(c.x - d.x, c.y - d.y);
-        const pc = hypot(c.x - p.x, c.y - p.y);
-        const cLos = !hasObstacleBetween(d.x, d.y, c.x, c.y, map, 0.32);
-        const nextC = corners[(i + (stepSign > 0 ? 1 : 3)) % 4];
-        const nextBlocked = hasObstacleBetween(d.x, d.y, nextC.x, nextC.y, map, 0.25);
-        const score =
-          (cLos ? 2.5 : -1.0) +
-          (nextBlocked ? 3.5 : -1.5) -
-          Math.abs(dc - 2.45) * 1.6 -
-          pc * 0.55;
-        if (score > bestBaitScore) {
-          bestBaitScore = score;
-          baitIdx = i;
-        }
-      }
-
-      const baitCorner = corners[baitIdx];
-      const escapeCorner = corners[(baitIdx + (stepSign > 0 ? 1 : 3)) % 4];
-      const distToBait = hypot(baitCorner.x - p.x, baitCorner.y - p.y);
-
-      if (!hasLOS || distToDaisy > cfg.aiCastMaxRange + 0.05 || distToBait > 0.75) {
-        if (distToBait > 0.25) {
-          const bestDir = this.pickBestDirection(baitCorner.x - p.x, baitCorner.y - p.y, dirs, p, cfg, map, 8);
-          this.statusText = '柱の角へ移動（WS誘発待機）';
-          return { moveX: bestDir.x, moveY: bestDir.y, dash: true, attack: false };
-        }
-        // Gentle micro-step along the pillar edge instead of standing completely frozen
-        const microDir = this.pickBestDirection(escapeCorner.x - baitCorner.x, escapeCorner.y - baitCorner.y, dirs, p, cfg, map, 6);
-        this.statusText = '柱の角でWS誘発待ち';
-        return { moveX: microDir.x, moveY: microDir.y, dash: false, attack: false };
-      }
-
-      // Daisy is in LOS & cast range! Commit a straight full-speed dash along the pillar's side
-      // straight past the far corner so Daisy's leap gets blocked by the pillar!
-      const edgeX = escapeCorner.x - baitCorner.x;
-      const edgeY = escapeCorner.y - baitCorner.y;
-      const bestDir = this.pickBestDirection(edgeX, edgeY, dirs, p, cfg, map, 14);
-      this.pillarSprintDir = bestDir;
-      this.pillarSprintTimer = 0.65;
-      this.statusText = '柱の角抜けダッシュ!';
-      return { moveX: bestDir.x, moveY: bestDir.y, dash: true, attack: false };
-    }
-
-    this.pillarSprintTimer = 0;
-    this.pillarSprintDir = null;
-
-    // Cooldown phase: dash around to the next safe corner
-    const bestDir = this.pickBestDirection(nextCorner.x - p.x, nextCorner.y - p.y, dirs, p, cfg, map, 10);
-    this.statusText = 'CD中：柱周りで距離調整';
-    return { moveX: bestDir.x, moveY: bestDir.y, dash: true, attack: false };
-  }
-
-  // Open Arena technique: maintain bait range and keep momentum ready to cut behind Daisy
-  computeOpenBaitInput(p, d, cfg, map, dirs) {
+  // High-level Arena positioning: stay in open central space (away from pillars/corners that trap escape lanes),
+  // keep full dash momentum perpendicular to Daisy, and maintain ~2.4-3.1t spacing to bait WS & cut cleanly behind!
+  computeOpenSpaceBaitInput(p, d, cfg, map, dirs) {
+    const solidDaisy = { x: d.x, y: d.y, r: cfg.daisyRadius };
     const dx = d.x - p.x;
     const dy = d.y - p.y;
     const dist = Math.max(0.01, hypot(dx, dy));
@@ -505,19 +437,80 @@ export class DemoPlayerController {
 
     const leftX = -ny;
     const leftY = nx;
-    if (isPointNearObstacle(p.x + leftX * this.orbitDir * 2.0, p.y + leftY * this.orbitDir * 2.0, cfg.playerRadius + 0.8, map)) {
+    if (
+      isPointNearObstacle(
+        p.x + leftX * this.orbitDir * 2.5,
+        p.y + leftY * this.orbitDir * 2.5,
+        cfg.playerRadius + 1.15,
+        map
+      )
+    ) {
       this.orbitDir *= -1;
     }
 
-    const wsReadySoon = d.wsCooldown <= 0.5;
-    const idealDist = wsReadySoon ? Math.max(2.1, cfg.aiCastMaxRange - 0.35) : Math.max(3.2, cfg.aiCastMaxRange + 0.5);
-    const radial = dist > idealDist + 0.3 ? 0.55 : dist < idealDist - 0.3 ? -0.55 : 0;
+    const wsReadySoon = d.wsCooldown <= 0.45;
+    const idealDist = wsReadySoon
+      ? Math.max(2.35, cfg.aiCastMaxRange - 0.25)
+      : Math.max(3.4, cfg.aiCastMaxRange + 0.7);
 
-    const goalX = nx * radial + -ny * this.orbitDir * 0.85 + (cx - p.x) * 0.1;
-    const goalY = ny * radial + nx * this.orbitDir * 0.85 + (cy - p.y) * 0.1;
-    const bestDir = this.pickBestDirection(goalX, goalY, dirs, p, cfg, map, 10);
+    let bestDir = dirs[0];
+    let bestScore = -Infinity;
 
-    this.statusText = wsReadySoon ? 'WS警戒：横ダッシュ＆裏回り準備' : '間合い調整';
+    for (const dir of dirs) {
+      const end = simulatePlayerStep(
+        p.x,
+        p.y,
+        p.vx,
+        p.vy,
+        dir.x,
+        dir.y,
+        cfg.playerDashSpeed,
+        cfg.playerRadius,
+        map,
+        12,
+        solidDaisy
+      );
+
+      const endDist = hypot(d.x - end.x, d.y - end.y);
+      const distErr = Math.abs(endDist - idealDist);
+      const tangentAlign = dir.x * (-ny * this.orbitDir) + dir.y * (nx * this.orbitDir);
+      const travel = hypot(end.x - p.x, end.y - p.y);
+      const expected = cfg.playerDashSpeed * (12 * FIXED_DT) * 0.7;
+      const stuckPenalty = travel < expected ? (expected - travel) * 5.0 : 0;
+
+      // Strong clearance from pillars & walls so escape lanes stay wide open when Daisy casts!
+      let obstaclePenalty = 0;
+      const wallMargin = Math.min(end.x, map.width - end.x, end.y, map.height - end.y);
+      if (wallMargin < 1.8) obstaclePenalty += (1.8 - wallMargin) * 2.2;
+      for (const obs of map.obstacles) {
+        const nearX = clamp(end.x, obs.x, obs.x + obs.w);
+        const nearY = clamp(end.y, obs.y, obs.y + obs.h);
+        const oDist = hypot(end.x - nearX, end.y - nearY);
+        if (oDist < 1.75) obstaclePenalty += (1.75 - oDist) * 2.8;
+      }
+
+      // Gently prefer open central area so we never get cornered
+      const centerPull = -hypot(end.x - cx, end.y - cy) * 0.14;
+      // Avoid body-block range (< 1.85t) unless escaping
+      const bodyPenalty = endDist < 1.85 ? (1.85 - endDist) * 3.0 : 0;
+
+      const score =
+        -distErr * 1.9 +
+        tangentAlign * 1.5 +
+        centerPull -
+        obstaclePenalty -
+        stuckPenalty -
+        bodyPenalty;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestDir = dir;
+      }
+    }
+
+    this.statusText = wsReadySoon
+      ? 'WS警戒：広い空間で横ダッシュ＆裏回り準備'
+      : 'CD中：中央寄りで距離調整';
     return { moveX: bestDir.x, moveY: bestDir.y, dash: true, attack: false };
   }
 }

@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.6.4';
-import { DodgeSimulationEngine } from './engine.js?v=0.6.4';
-import { ArenaRenderer } from './renderer.js?v=0.6.4';
-import { InputManager } from './input.js?v=0.6.4';
-import { SoundFX } from './audio.js?v=0.6.4';
-import { DemoPlayerController } from './demo.js?v=0.6.4';
+} from './config.js?v=0.7.0';
+import { DodgeSimulationEngine } from './engine.js?v=0.7.0';
+import { ArenaRenderer } from './renderer.js?v=0.7.0';
+import { InputManager } from './input.js?v=0.7.0';
+import { SoundFX } from './audio.js?v=0.7.0';
+import { DemoPlayerController } from './demo.js?v=0.7.0';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
