@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.6.1';
-import { DodgeSimulationEngine } from './engine.js?v=0.6.1';
-import { ArenaRenderer } from './renderer.js?v=0.6.1';
-import { InputManager } from './input.js?v=0.6.1';
-import { SoundFX } from './audio.js?v=0.6.1';
-import { DemoPlayerController } from './demo.js?v=0.6.1';
+} from './config.js?v=0.6.2';
+import { DodgeSimulationEngine } from './engine.js?v=0.6.2';
+import { ArenaRenderer } from './renderer.js?v=0.6.2';
+import { InputManager } from './input.js?v=0.6.2';
+import { SoundFX } from './audio.js?v=0.6.2';
+import { DemoPlayerController } from './demo.js?v=0.6.2';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -189,6 +189,7 @@ function installMobileTouchGuards(stageWrapper, touchOverlayEl) {
 const config = loadSavedConfig();
 const sfx = new SoundFX();
 sfx.setEnabled(config.soundEnabled);
+sfx.installAutoUnlock();
 
 const canvas = document.getElementById('arena-canvas');
 const canvasWrapper = canvas.parentElement;
