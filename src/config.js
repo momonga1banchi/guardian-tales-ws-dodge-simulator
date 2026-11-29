@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.4.1';
+export const APP_VERSION = 'v0.4.2';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 

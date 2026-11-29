@@ -1,4 +1,4 @@
-import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.4.1';
+import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.4.2';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -558,7 +558,7 @@ export class DodgeSimulationEngine {
       const iy = input.moveY || 0;
       const mag = Math.min(1, hypot(ix, iy));
 
-      p.isDashing = Boolean(input.dash) && mag > 0.05;
+      p.isDashing = Boolean(input.dash);
       p.isAttacking = Boolean(input.attack);
 
       let maxSpeed = p.isDashing ? cfg.playerDashSpeed : cfg.playerWalkSpeed;
@@ -566,16 +566,24 @@ export class DodgeSimulationEngine {
         maxSpeed *= cfg.playerAttackSpeedMultiplier;
       }
 
-      const targetVx = mag > 0.01 ? (ix / Math.max(mag, 1e-6)) * mag * maxSpeed : 0;
-      const targetVy = mag > 0.01 ? (iy / Math.max(mag, 1e-6)) * mag * maxSpeed : 0;
+      let targetVx = 0;
+      let targetVy = 0;
+      if (mag > 0.05) {
+        const dirX = ix / mag;
+        const dirY = iy / mag;
+        const moveScale = p.isDashing ? 1.0 : mag;
+        targetVx = dirX * moveScale * maxSpeed;
+        targetVy = dirY * moveScale * maxSpeed;
+        p.facing = Math.atan2(dirY, dirX);
+      } else if (p.isDashing) {
+        // Keep running in current facing direction while dash button is held (matches Guardian Tales)
+        targetVx = Math.cos(p.facing) * maxSpeed;
+        targetVy = Math.sin(p.facing) * maxSpeed;
+      }
 
       const blend = 1 - Math.exp(-cfg.playerAccel * FIXED_DT);
       p.vx += (targetVx - p.vx) * blend;
       p.vy += (targetVy - p.vy) * blend;
-
-      if (mag > 0.08) {
-        p.facing = Math.atan2(iy, ix);
-      }
     }
 
     const nextX = p.x + p.vx * FIXED_DT;
