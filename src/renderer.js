@@ -71,10 +71,10 @@ export class ArenaRenderer {
       return;
     }
 
-    // Authentic Guardian Tales full-bleed follow camera (~15 tiles across landscape screen)
-    const zoom = clamp(cfg.cameraZoom || 1.0, 0.65, 1.45);
-    const baseTile = Math.max(viewW / 15.2, viewH / 8.8);
-    this.tileSize = Math.max(28, baseTile * zoom);
+    // Authentic Guardian Tales camera scale: ~9.8 tiles tall, >=16.5 tiles wide (matches real Arena screenshots)
+    const zoom = clamp(cfg.cameraZoom || 1.0, 0.6, 1.45);
+    const baseTile = Math.min(viewH / 9.8, viewW / 16.5);
+    this.tileSize = Math.max(20, baseTile * zoom);
 
     // Smooth follow toward player (slightly biased towards Daisy when close so both stay framed)
     const p = engine.player;

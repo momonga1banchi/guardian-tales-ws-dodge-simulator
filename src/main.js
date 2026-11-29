@@ -5,15 +5,15 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.4.3';
-import { DodgeSimulationEngine } from './engine.js?v=0.4.3';
-import { ArenaRenderer } from './renderer.js?v=0.4.3';
-import { InputManager } from './input.js?v=0.4.3';
-import { SoundFX } from './audio.js?v=0.4.3';
+} from './config.js?v=0.4.4';
+import { DodgeSimulationEngine } from './engine.js?v=0.4.4';
+import { ArenaRenderer } from './renderer.js?v=0.4.4';
+import { InputManager } from './input.js?v=0.4.4';
+import { SoundFX } from './audio.js?v=0.4.4';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
-    { key: 'cameraZoom', label: 'カメラズーム', min: 0.7, max: 1.35, step: 0.05, unit: 'x' },
+    { key: 'cameraZoom', label: 'カメラズーム', min: 0.6, max: 1.4, step: 0.05, unit: 'x' },
     { key: 'touchOpacity', label: 'ボタン透過度', min: 0.15, max: 1.0, step: 0.05, unit: '' },
     { key: 'touchScale', label: 'ボタンサイズ', min: 0.7, max: 1.35, step: 0.05, unit: 'x' },
   ],
