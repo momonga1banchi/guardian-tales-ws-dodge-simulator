@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Guardian Tales — デイジー WS 回避シミュレーター</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-badge">GT ARENA</span>
+          <h1>デイジー WS 回避シミュレーター</h1>
+        </div>
+
+        <div class="hud-metrics" aria-label="練習統計">
+          <div class="metric">
+            <span class="metric-label">連続回避</span>
+            <strong id="hud-streak" class="metric-value accent-green">0</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">完全回避率</span>
+            <strong id="hud-rate" class="metric-value">0%</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">最接近余白</span>
+            <strong id="hud-margin" class="metric-value">--</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">状態異常</span>
+            <strong id="hud-ailment" class="metric-value accent-amber">0%</strong>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-force-ws" class="btn btn-primary" title="デイジーに即WSを発動させる (F)">
+            即WS <kbd>F</kbd>
+          </button>
+          <button id="btn-pause" class="btn" title="一時停止 / 再開 (P)">一時停止</button>
+          <button id="btn-step" class="btn" title="一時停止中に1フレーム進める">+1f</button>
+          <select id="select-speed" class="select-compact" title="再生速度（スローモーション）">
+            <option value="1">1.0x</option>
+            <option value="0.5">0.5x</option>
+            <option value="0.25">0.25x</option>
+          </select>
+          <button id="btn-reset" class="btn" title="位置と統計をリセット (R)">リセット</button>
+          <button id="btn-toggle-touch" class="btn" title="仮想パッド表示切替">パッド</button>
+          <button id="btn-toggle-drawer" class="btn btn-drawer" title="パラメータ設定を開く">
+            ⚙ 設定
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="stage-column">
+          <div class="canvas-wrapper">
+            <canvas id="arena-canvas"></canvas>
+
+            <!-- Touch Controls Overlay (Mobile & optional PC preview) -->
+            <div id="touch-overlay" class="touch-overlay" aria-label="タッチ操作パッド">
+              <div id="joy-zone" class="joy-zone">
+                <div id="joy-base" class="joy-base">
+                  <div id="joy-knob" class="joy-knob"></div>
+                </div>
+                <span class="joy-hint">DRAG MOVE</span>
+              </div>
+
+              <div class="touch-actions">
+                <button id="touch-force-ws" class="touch-btn touch-btn-sm">即WS</button>
+                <div class="touch-action-row">
+                  <button id="touch-atk" class="touch-btn touch-btn-atk">ATK<br /><small>減速</small></button>
+                  <button id="touch-dash" class="touch-btn touch-btn-dash">DASH</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="stage-footer">
+            <div class="controls-hint">
+              <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 移動</span>
+              <span><kbd>Shift</kbd> / <kbd>Space</kbd> ダッシュ</span>
+              <span><kbd>J</kbd> 攻撃中減速</span>
+              <span><kbd>F</kbd> 即WS</span>
+              <span><kbd>P</kbd> 一時停止</span>
+              <span><kbd>R</kbd> リセット</span>
+            </div>
+            <div id="history-strip" class="history-strip" aria-label="直近の回避結果"></div>
+          </footer>
+        </section>
+
+        <aside id="settings-drawer" class="settings-panel">
+          <div class="panel-header">
+            <h2>パラメータ調整（実機合わせ込み）</h2>
+            <button id="btn-close-drawer" class="btn btn-icon" aria-label="閉じる">✕</button>
+          </div>
+
+          <div class="panel-scroll">
+            <!-- Presets & Arena Map -->
+            <div class="panel-group">
+              <h3>プリセット & アリーナマップ</h3>
+              <label class="field-select">
+                <span>練習プリセット</span>
+                <select id="select-preset"></select>
+              </label>
+              <p id="preset-desc" class="helper-text"></p>
+
+              <label class="field-select">
+                <span>アリーナマップ</span>
+                <select id="select-map"></select>
+              </label>
+            </div>
+
+            <!-- Visual & Practice Toggles -->
+            <div class="panel-group">
+              <h3>可視化・練習補助</h3>
+              <div class="toggle-grid">
+                <label class="toggle-item"><input type="checkbox" data-key="showHitboxes" /> 当たり判定表示</label>
+                <label class="toggle-item"><input type="checkbox" data-key="showLandingMarker" /> 着地＆範囲予測</label>
+                <label class="toggle-item"><input type="checkbox" data-key="showRangeRing" /> WS最大射程円</label>
+                <label class="toggle-item"><input type="checkbox" data-key="showLagGhost" /> ラグ位置ゴースト</label>
+                <label class="toggle-item"><input type="checkbox" data-key="showTrails" /> 移動軌跡</label>
+                <label class="toggle-item"><input type="checkbox" data-key="aiAutoCast" /> AI自動発動</label>
+                <label class="toggle-item"><input type="checkbox" data-key="soundEnabled" /> 効果音 (SE)</label>
+                <label class="toggle-item"><input type="checkbox" id="chk-dash-toggle" /> タッチDASHトグル化</label>
+              </div>
+            </div>
+
+            <!-- Daisy WS Timing & Homing -->
+            <div class="panel-group">
+              <h3>デイジーWS：跳躍＆追尾（60fps基準）</h3>
+              <div id="sliders-ws-leap" class="slider-list"></div>
+              <label class="toggle-item mt-6">
+                <input type="checkbox" data-key="wsCanLeapOverWalls" /> 壁・柱を飛び越える
+              </label>
+            </div>
+
+            <!-- Daisy WS Hitbox & Multi-hit -->
+            <div class="panel-group">
+              <h3>デイジーWS：判定範囲＆多段ヒット</h3>
+              <div id="sliders-ws-hitbox" class="slider-list"></div>
+            </div>
+
+            <!-- Arena Network Lag -->
+            <div class="panel-group">
+              <h3>アリーナ通信遅延（Lag）再現</h3>
+              <div id="sliders-lag" class="slider-list"></div>
+              <div class="toggle-grid mt-6">
+                <label class="toggle-item"><input type="checkbox" data-key="lagAffectsTargetPos" /> 過去位置ロックオン</label>
+                <label class="toggle-item"><input type="checkbox" data-key="lagAffectsVisualCue" /> モーション表示遅延</label>
+              </div>
+            </div>
+
+            <!-- Player & AI Movement -->
+            <div class="panel-group">
+              <h3>自キャラ＆デイジー移動速度</h3>
+              <div id="sliders-movement" class="slider-list"></div>
+            </div>
+
+            <!-- Import / Export -->
+            <div class="panel-group">
+              <h3>設定の保存・共有（JSON）</h3>
+              <p class="helper-text">
+                実機動画から追い込んだ数値をJSONで保存・復元できます（自動保存も有効）。
+              </p>
+              <div class="json-actions">
+                <button id="btn-export-json" class="btn">JSONコピー</button>
+                <button id="btn-import-json" class="btn">JSON読込</button>
+                <button id="btn-reset-defaults" class="btn btn-danger">初期値に戻す</button>
+              </div>
+              <textarea
+                id="json-box"
+                class="json-box"
+                rows="4"
+                placeholder="ここにJSONを貼り付けて「JSON読込」を押せます"
+              ></textarea>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
