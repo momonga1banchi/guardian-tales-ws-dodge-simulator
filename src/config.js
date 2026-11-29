@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.4.0';
+export const APP_VERSION = 'v0.4.1';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
@@ -57,9 +57,9 @@ export const ARENA_MAPS = {
 
 export const DEFAULT_TOUCH_LAYOUT = {
   joy: { xPct: 12, yPct: 74 },
-  dash: { xPct: 77, yPct: 78 },
-  atk: { xPct: 90, yPct: 78 },
-  ws: { xPct: 87, yPct: 50 },
+  atk: { xPct: 76, yPct: 78 },
+  dash: { xPct: 90, yPct: 78 },
+  ws: { xPct: 86, yPct: 50 },
 };
 
 export const DEFAULT_CONFIG = {
@@ -220,4 +220,4 @@ export const PRESETS = {
   },
 };
 
-export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v3';
+export const STORAGE_KEY = 'gt-daisy-ws-dodge-sim-v4';

@@ -475,7 +475,7 @@ button,
 }
 
 .touch-overlay.edit-mode .pad-draggable {
-  opacity: max(0.75, var(--pad-opacity));
+  opacity: 0.9;
   outline: 2px dashed #ffd166;
   outline-offset: 4px;
   cursor: grab;
