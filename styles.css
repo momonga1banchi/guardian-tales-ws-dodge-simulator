@@ -321,6 +321,58 @@ button,
   color: #e4f8ff;
 }
 
+.gt-demo-btn {
+  background: rgba(78, 240, 163, 0.16);
+  border-color: rgba(78, 240, 163, 0.45);
+  color: #d8ffec;
+}
+
+.gt-demo-btn.active {
+  background: rgba(255, 93, 115, 0.3);
+  border-color: rgba(255, 93, 115, 0.78);
+  color: #ffe4e8;
+}
+
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.demo-banner {
+  position: absolute;
+  top: max(68px, calc(env(safe-area-inset-top) + 64px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(10, 18, 32, 0.88);
+  border: 1.5px solid rgba(78, 240, 163, 0.72);
+  color: #e6fff3;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  max-width: 90vw;
+  white-space: nowrap;
+}
+
+.demo-banner.visible {
+  display: flex;
+}
+
+.demo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: 0 0 8px var(--accent-green);
+  flex-shrink: 0;
+}
+
 .gt-sys-btns {
   display: flex;
   flex-direction: column;
@@ -1126,6 +1178,13 @@ kbd {
 
   .bottom-lag-readout {
     font-size: 9.5px;
+  }
+
+  .demo-banner {
+    top: max(48px, calc(env(safe-area-inset-top) + 46px));
+    padding: 3px 8px;
+    font-size: 10px;
+    gap: 6px;
   }
 }
 

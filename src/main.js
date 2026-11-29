@@ -5,11 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.5.1';
-import { DodgeSimulationEngine } from './engine.js?v=0.5.1';
-import { ArenaRenderer } from './renderer.js?v=0.5.1';
-import { InputManager } from './input.js?v=0.5.1';
-import { SoundFX } from './audio.js?v=0.5.1';
+} from './config.js?v=0.6.0';
+import { DodgeSimulationEngine } from './engine.js?v=0.6.0';
+import { ArenaRenderer } from './renderer.js?v=0.6.0';
+import { InputManager } from './input.js?v=0.6.0';
+import { SoundFX } from './audio.js?v=0.6.0';
+import { DemoPlayerController } from './demo.js?v=0.6.0';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -162,7 +163,8 @@ function installMobileTouchGuards(stageWrapper, touchOverlayEl) {
           isEditable(e.target) ||
           e.target.closest?.('.gt-hud') ||
           e.target.closest?.('.rotate-card') ||
-          e.target.closest?.('.layout-edit-banner')
+          e.target.closest?.('.layout-edit-banner') ||
+          e.target.closest?.('.demo-banner')
         ) {
           if (e.touches.length > 1) e.preventDefault();
           return;
@@ -191,6 +193,7 @@ sfx.setEnabled(config.soundEnabled);
 const canvas = document.getElementById('arena-canvas');
 const canvasWrapper = canvas.parentElement;
 const renderer = new ArenaRenderer(canvas);
+const demo = new DemoPlayerController();
 
 const engine = new DodgeSimulationEngine(config, (type, payload) => {
   if (type === 'ws_cast') sfx.playCastCue();
@@ -253,6 +256,11 @@ const hudLagBadge = document.getElementById('hud-lag-badge');
 const bottomLagReadout = document.getElementById('bottom-lag-readout');
 const historyStrip = document.getElementById('history-strip');
 const btnPause = document.getElementById('btn-pause');
+const btnDemo = document.getElementById('btn-demo');
+const btnDemoFooter = document.getElementById('btn-demo-footer');
+const btnDemoStop = document.getElementById('btn-demo-stop');
+const demoBanner = document.getElementById('demo-banner');
+const demoStatusText = document.getElementById('demo-status-text');
 const btnFullscreen = document.getElementById('btn-fullscreen');
 const rotateOverlay = document.getElementById('rotate-overlay');
 const btnRotateLandscape = document.getElementById('btn-rotate-landscape');
@@ -357,6 +365,39 @@ window.addEventListener('pageshow', (e) => {
 let portraitDismissed = false;
 let layoutEditMode = false;
 let wasPausedBeforeEdit = false;
+let padWasVisibleBeforeDemo = false;
+
+function setDemoMode(enabled) {
+  const next = Boolean(enabled);
+  if (next && layoutEditMode) {
+    setLayoutEditMode(false);
+  }
+
+  if (next && !demo.active) {
+    padWasVisibleBeforeDemo = touchOverlay.classList.contains('visible');
+    touchOverlay.classList.add('visible');
+    if (engine.paused) togglePause();
+  } else if (!next && demo.active) {
+    input.renderExternalInputVisual(null);
+    if (!padWasVisibleBeforeDemo && !isTouchCapable) {
+      touchOverlay.classList.remove('visible');
+    }
+  }
+
+  demo.setActive(next);
+
+  if (btnDemo) {
+    btnDemo.classList.toggle('active', next);
+    btnDemo.textContent = next ? '⏹ 終了' : '🎬 見本';
+  }
+  if (btnDemoFooter) {
+    btnDemoFooter.classList.toggle('btn-primary', next);
+    btnDemoFooter.textContent = next ? '⏹ デモ終了' : '🎬 お手本デモ';
+  }
+  if (demoBanner) {
+    demoBanner.classList.toggle('visible', next);
+  }
+}
 
 function togglePause() {
   engine.paused = !engine.paused;
@@ -658,9 +699,27 @@ document.getElementById('btn-force-ws').addEventListener('click', () => {
 
 btnPause.addEventListener('click', () => togglePause());
 
+if (btnDemo) {
+  btnDemo.addEventListener('click', () => {
+    sfx.unlock();
+    setDemoMode(!demo.active);
+  });
+}
+if (btnDemoFooter) {
+  btnDemoFooter.addEventListener('click', () => {
+    sfx.unlock();
+    setDemoMode(!demo.active);
+  });
+}
+if (btnDemoStop) {
+  btnDemoStop.addEventListener('click', () => setDemoMode(false));
+}
+
 document.getElementById('btn-step').addEventListener('click', () => {
   if (!engine.paused) togglePause();
-  engine.stepOneFrame(input.getState());
+  const stepInput = demo.active ? demo.computeInput(engine) : input.getState();
+  if (demo.active) input.renderExternalInputVisual(stepInput);
+  engine.stepOneFrame(stepInput);
   renderer.render(engine);
   updateHud();
 });
@@ -811,6 +870,9 @@ function updateHud(forceHistory = false) {
   if (bottomLagReadout) {
     bottomLagReadout.textContent = `ネットワーク遅延時間: ${engine.config.networkLagMs}ms`;
   }
+  if (demo.active && demoStatusText) {
+    demoStatusText.textContent = `DEMO: ${demo.statusText}`;
+  }
 
   if (forceHistory || s.totalAttempts !== lastRenderedAttempts) {
     lastRenderedAttempts = s.totalAttempts;
@@ -857,7 +919,11 @@ function loop(now) {
   const dt = (now - lastTime) / 1000;
   lastTime = now;
 
-  engine.advance(dt, input.getState());
+  const activeInput = demo.active ? demo.computeInput(engine) : input.getState();
+  if (demo.active) {
+    input.renderExternalInputVisual(activeInput);
+  }
+  engine.advance(dt, activeInput);
   renderer.render(engine);
 
   hudTick++;

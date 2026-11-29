@@ -53,6 +53,8 @@ export class InputManager {
     this.joyZoneEl = null;
     this.joyBaseEl = null;
     this.joyKnobEl = null;
+    this.dashBtnEl = null;
+    this.attackBtnEl = null;
 
     this.bindKeyboard();
   }
@@ -153,6 +155,8 @@ export class InputManager {
     this.joyZoneEl = joyZone;
     this.joyBaseEl = joyBase;
     this.joyKnobEl = joyKnob;
+    this.dashBtnEl = dashBtn;
+    this.attackBtnEl = attackBtn;
     this.syncJoystickModeClass();
 
     if (joyZone) {
@@ -271,6 +275,24 @@ export class InputManager {
       this.joyBaseEl.style.top = '50%';
       this.joyKnobEl.style.transform = 'translate(-50%, -50%)';
     }
+  }
+
+  renderExternalInputVisual(extInput) {
+    if (!extInput) {
+      this.updateJoystickVisual(0, 0, false);
+      if (this.dashBtnEl) this.dashBtnEl.classList.remove('active');
+      if (this.attackBtnEl) this.attackBtnEl.classList.remove('active');
+      return;
+    }
+    const mag = Math.hypot(extInput.moveX || 0, extInput.moveY || 0);
+    if (mag > 0.05) {
+      const r = this.joyMaxRadius * 0.78;
+      this.updateJoystickVisual((extInput.moveX / mag) * r, (extInput.moveY / mag) * r, true);
+    } else {
+      this.updateJoystickVisual(0, 0, false);
+    }
+    if (this.dashBtnEl) this.dashBtnEl.classList.toggle('active', Boolean(extInput.dash));
+    if (this.attackBtnEl) this.attackBtnEl.classList.toggle('active', Boolean(extInput.attack));
   }
 
   resetTouch() {

@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Guardian Tales — デイジー WS 回避シミュレーター</title>
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=0.5.1" />
+    <link rel="stylesheet" href="./styles.css?v=0.6.0" />
   </head>
   <body>
     <div id="app" class="app-shell">
@@ -54,10 +54,13 @@
                     class="version-badge version-btn"
                     title="タップして最新バージョンを確認・再読み込み"
                   >
-                    v0.5.1
+                    v0.6.0
                   </button>
                 </div>
                 <div class="gt-quick-bar">
+                  <button id="btn-demo" class="gt-mini-btn gt-demo-btn" title="スキル避けのお手本デモを再生 / 停止">
+                    🎬 見本
+                  </button>
                   <select id="select-move-mode-top" class="gt-mini-select" title="移動方向モード">
                     <option value="8way">8方向</option>
                     <option value="4way">4方向</option>
@@ -107,6 +110,13 @@
             <div class="bottom-info-stack">
               <div id="history-strip" class="history-float" aria-label="直近の回避結果"></div>
               <div id="bottom-lag-readout" class="bottom-lag-readout">ネットワーク遅延時間: 80ms</div>
+            </div>
+
+            <!-- Demo Mode Live Status Banner -->
+            <div id="demo-banner" class="demo-banner" aria-live="polite">
+              <span class="demo-dot"></span>
+              <span id="demo-status-text">お手本デモ再生中</span>
+              <button id="btn-demo-stop" class="btn btn-xs">終了</button>
             </div>
 
             <!-- Layout Edit Mode Banner -->
@@ -189,7 +199,10 @@
               <span><kbd>P</kbd> 一時停止</span>
               <span><kbd>R</kbd> リセット</span>
             </div>
-            <button id="btn-force-ws" class="btn btn-primary btn-xs">即WS発動 <kbd>F</kbd></button>
+            <div class="footer-actions">
+              <button id="btn-demo-footer" class="btn btn-xs">🎬 お手本デモ</button>
+              <button id="btn-force-ws" class="btn btn-primary btn-xs">即WS発動 <kbd>F</kbd></button>
+            </div>
           </footer>
         </section>
 
@@ -308,6 +321,6 @@
       </main>
     </div>
 
-    <script type="module" src="./src/main.js?v=0.5.1"></script>
+    <script type="module" src="./src/main.js?v=0.6.0"></script>
   </body>
 </html>
