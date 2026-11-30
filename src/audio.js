@@ -10,6 +10,7 @@ const BB_TOTAL_STEPS = 384; // 24 bars * 16th notes (Crimson Velocity — Dark 9
 const SYM_TOTAL_STEPS = 384; // 24 bars * 16th notes (Colosseum Anthem — Dark Neoclassical Boss Rock)
 const NEK_TOTAL_STEPS = 384; // 24 bars * 16th notes (Street Brawl 8-Bit — Aggressive Mid-Boss Rock)
 const CYB_TOTAL_STEPS = 384; // 24 bars * 16th notes (Overdrive Chip — Cyber Villain 8-Bit Thrash)
+const ABY_TOTAL_STEPS = 384; // 24 bars * 16th notes (Abyss Overlord — Brutal 186 BPM Thrash Metal)
 
 // =====================================================
 // Track 1: "Crimson Velocity" (Dark, Gritty 90s Hard-Rock / Heavy Metal)
@@ -634,6 +635,165 @@ for (const [step, midi, dur, harm, vib] of CYB_LEAD_EVENTS) {
   CYB_LEAD_MAP.set(step, { midi, dur, harm, vib });
 }
 
+// =====================================================
+// Track 5: "Abyss Overlord" (Brutal 186 BPM Final-Boss Thrash / Industrial 8-Bit Metal)
+// Key: C# Minor / Phrygian bII (D) / Locrian Tritone (G) / Harmonic Minor (B#/C) | 24 Bars
+//   - Bars 0..3:   Chainsaw 16th-note C#/D/G tritone thrash gallop intro + 4-hit doom alarm
+//   - Bars 4..11:  Merciless double-kick A-section with dissonant minor-2nd & tritone stabs
+//   - Bars 12..19: Apocalyptic Final-Boss Chorus with screaming hybrid guitar+pulse & dim7 siren
+//   - Bars 20..21: Crushing HALF-TIME djent/thrash breakdown!
+//   - Bars 22..23: 16th-note DOUBLE-KICK BLAST-BEAT shred finale -> chromatic plunge back to Bar 0!
+// =====================================================
+const ABY_HARMONY = [
+  // Bars 0..3: Demonic Gallop Intro (C#m | D bII! | C#m -> G tritone! | G#7 doom alarm!)
+  { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61] }, // 0: C#m
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 54, 57, 62] }, // 1: D (evil bII!)
+  {
+    root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61],
+    split: { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 61, 67] },
+  }, // 2: C#m -> G dim/tritone!
+  { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] }, // 3: G#7 doom break
+
+  // Bars 4..11: Merciless Thrash A-Section (C#m | D | C#m | G->G#7 | C#m | B | A->G#7 | C#m KI-ME!)
+  { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61] }, // 4: C#m
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 54, 57, 62] }, // 5: D (Phrygian menace!)
+  { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61] }, // 6: C#m
+  {
+    root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 61, 67],
+    split: { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] },
+  }, // 7: G -> G#7 tritone slam!
+  { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61] }, // 8: C#m
+  { root: 35, fifth: 42, b7: 45, tritone: 41, tones: [47, 51, 54, 59] }, // 9: B
+  {
+    root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 69],
+    split: { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] },
+  }, // 10: A -> G#7
+  { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61] }, // 11: C#m (3-hit apocalyptic KI-ME!)
+
+  // Bars 12..19: Apocalyptic Final-Boss Chorus (F#m | C#m | A->B | C#m->G#7 | F#m | C#m | D evil! | G#7 scream!)
+  { root: 42, fifth: 49, b7: 52, tritone: 48, tones: [54, 57, 61, 66], anticipateNext: true }, // 12: F#m
+  { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61], anticipateNext: true }, // 13: C#m
+  {
+    root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 69],
+    split: { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 71] },
+    anticipateNext: true,
+  }, // 14: A -> B
+  {
+    root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61],
+    split: { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] },
+  }, // 15: C#m -> G#7
+  { root: 42, fifth: 49, b7: 52, tritone: 48, tones: [54, 57, 61, 66], anticipateNext: true }, // 16: F#m
+  { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 56, 61], anticipateNext: true }, // 17: C#m
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 54, 57, 62], anticipateNext: true }, // 18: D (EVIL bII!)
+  { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] }, // 19: G#7 alarm!
+
+  // Bars 20..21: CRUSHING HALF-TIME BREAKDOWN (C#m->D | G->G#7)
+  {
+    root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 52, 55, 58],
+    split: { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 54, 57, 62] },
+  }, // 20: C#m(dim) -> D
+  {
+    root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 61, 67],
+    split: { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] },
+  }, // 21: G -> G#7
+  // Bars 22..23: 16th DOUBLE-KICK BLAST-BEAT FINALE (A->G#7 | G#7 chromatic plunge!)
+  {
+    root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 69],
+    split: { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] },
+  }, // 22: A -> G#7
+  { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 66] }, // 23: G#7 chromatic plunge!
+];
+
+// [step, leadMidi, durSteps, harmMidi(0=none), vib(0/1)]
+const ABY_EVENTS = [
+  // Bars 0..3: Chainsaw 16th-note demonic thrash intro!
+  // Bar 0 (C#m: C#-C#-C#-D! C#-C#-G-F#!)
+  [0, 73, 1, 68, 0], [1, 73, 1, 0, 0], [2, 73, 1, 0, 0], [3, 74, 1, 68, 0],
+  [4, 73, 1, 68, 0], [5, 73, 1, 0, 0], [6, 79, 2, 73, 0],
+  [8, 78, 1, 0, 0], [9, 76, 1, 0, 0], [10, 74, 2, 68, 0], [12, 79, 2, 73, 0], [14, 74, 2, 68, 0],
+  // Bar 1 (D: Phrygian bII evil crunch!)
+  [16, 74, 1, 69, 0], [17, 74, 1, 0, 0], [18, 74, 1, 0, 0], [19, 76, 1, 0, 0],
+  [20, 78, 2, 74, 0], [22, 81, 2, 74, 0],
+  [24, 80, 2, 74, 0], [26, 79, 2, 73, 0], [28, 78, 2, 74, 0], [30, 74, 2, 69, 0],
+  // Bar 2 (C#m -> G tritone descent!)
+  [32, 73, 1, 68, 0], [33, 73, 1, 0, 0], [34, 76, 2, 73, 0], [36, 79, 2, 73, 0], [38, 80, 2, 73, 0],
+  [40, 79, 2, 73, 0], [42, 79, 1, 0, 0], [43, 78, 1, 0, 0], [44, 76, 2, 70, 0], [46, 79, 2, 73, 0],
+  // Bar 3 (G#7: 4-hit doom alarm!)
+  [48, 80, 2, 75, 0], [50, 80, 2, 75, 0], [52, 84, 4, 78, 0], [56, 80, 2, 75, 0], [58, 84, 2, 78, 0],
+
+  // Bars 4..11: Merciless Demonic Thrash A-Section!
+  // Bar 4 (C#m)
+  [64, 73, 2, 68, 0], [66, 74, 2, 68, 0], [68, 79, 2, 73, 0], [70, 78, 2, 73, 0],
+  [72, 76, 2, 73, 0], [74, 74, 2, 68, 0], [76, 73, 4, 68, 0],
+  // Bar 5 (D — Phrygian threat!)
+  [80, 74, 2, 69, 0], [82, 78, 2, 74, 0], [84, 81, 2, 74, 0], [86, 80, 2, 74, 0],
+  [88, 78, 2, 74, 0], [90, 76, 2, 70, 0], [92, 74, 4, 69, 0],
+  // Bar 6 (C#m — screaming high leap!)
+  [96, 85, 2, 80, 0], [98, 85, 1, 0, 0], [99, 86, 1, 0, 0], [100, 85, 2, 80, 0], [102, 83, 2, 76, 0],
+  [104, 81, 2, 76, 0], [106, 80, 2, 73, 0], [108, 79, 4, 73, 1],
+  // Bar 7 (G -> G#7 — brutal tritone-dominant slam!)
+  [112, 79, 2, 73, 0], [114, 82, 2, 76, 0], [116, 85, 4, 79, 0],
+  [120, 84, 2, 78, 0], [122, 80, 2, 75, 0], [124, 78, 2, 72, 0], [126, 75, 2, 69, 0],
+  // Bar 8 (C#m)
+  [128, 73, 2, 68, 0], [130, 74, 2, 68, 0], [132, 79, 2, 73, 0], [134, 80, 2, 73, 0],
+  [136, 85, 2, 80, 0], [138, 86, 2, 80, 0], [140, 85, 4, 80, 1],
+  // Bar 9 (B — heavy descending assault!)
+  [144, 83, 2, 78, 0], [146, 83, 1, 0, 0], [147, 81, 1, 0, 0], [148, 78, 2, 71, 0], [150, 83, 2, 78, 0],
+  [152, 85, 2, 78, 0], [154, 83, 2, 78, 0], [156, 78, 4, 71, 0],
+  // Bar 10 (A -> G#7 — ominous drop!)
+  [160, 81, 2, 76, 0], [162, 76, 2, 69, 0], [164, 85, 4, 81, 1],
+  [168, 84, 2, 80, 0], [170, 80, 2, 75, 0], [172, 78, 2, 72, 0], [174, 75, 2, 72, 0],
+  // Bar 11 (C#m — 3-hit apocalyptic stop!)
+  [176, 73, 2, 68, 0], [180, 79, 2, 73, 0], [184, 85, 4, 79, 0],
+
+  // Bars 12..19: Apocalyptic Final-Boss Chorus (186 BPM Double-Kick Fury!)
+  // Bar 12 (F#m -> anticipates C#m at 206)
+  [192, 85, 2, 81, 0], [194, 86, 2, 81, 0], [196, 90, 4, 85, 1],
+  [200, 88, 2, 81, 0], [202, 86, 2, 81, 0], [204, 85, 2, 81, 0], [206, 85, 4, 80, 1],
+  // Bar 13 (C#m -> anticipates A at 222)
+  [210, 86, 2, 80, 0], [212, 85, 2, 80, 0], [214, 83, 2, 76, 0],
+  [216, 80, 2, 73, 0], [218, 83, 2, 76, 0], [220, 85, 2, 80, 0], [222, 88, 4, 81, 1],
+  // Bar 14 (A -> B -> anticipates C#m at 238)
+  [226, 85, 2, 81, 0], [228, 81, 4, 76, 0],
+  [232, 83, 2, 78, 0], [234, 85, 2, 78, 0], [236, 87, 2, 83, 0], [238, 88, 4, 85, 1],
+  // Bar 15 (C#m -> G#7)
+  [242, 86, 2, 80, 0], [244, 85, 4, 80, 0],
+  [248, 84, 2, 78, 0], [250, 80, 2, 75, 0], [252, 78, 2, 72, 0], [254, 80, 2, 75, 0],
+  // Bar 16 (F#m -> anticipates C#m at 270)
+  [256, 81, 2, 78, 0], [258, 85, 2, 81, 0], [260, 90, 4, 85, 1],
+  [264, 91, 2, 85, 0], [266, 90, 2, 85, 0], [268, 88, 2, 81, 0], [270, 85, 4, 80, 1],
+  // Bar 17 (C#m -> anticipates EVIL D at 286!)
+  [274, 86, 2, 80, 0], [276, 85, 2, 80, 0], [278, 83, 2, 76, 0],
+  [280, 85, 2, 80, 0], [282, 88, 2, 80, 0], [284, 91, 2, 85, 0], [286, 90, 4, 86, 1],
+  // Bar 18 (D evil bII scream -> B#/C6 harmonic-minor alarm at 302!)
+  [290, 88, 2, 86, 0], [292, 86, 2, 81, 0], [294, 85, 4, 81, 0],
+  [298, 81, 2, 74, 0], [300, 86, 2, 81, 0], [302, 84, 6, 80, 1],
+  // Bar 19 (G#7 demonic shred!)
+  [308, 87, 2, 84, 0], [310, 85, 2, 80, 0], [312, 84, 2, 80, 0], [314, 81, 2, 78, 0], [316, 80, 4, 75, 1],
+
+  // Bars 20..21: CRUSHING HALF-TIME BREAKDOWN (syncopated doom slams: 0, 3, 6, 8, 11, 14!)
+  [320, 61, 3, 67, 0], [323, 61, 3, 68, 0], [326, 62, 2, 68, 0],
+  [328, 62, 3, 69, 0], [331, 62, 3, 68, 0], [334, 61, 2, 67, 0],
+  [336, 67, 3, 73, 0], [339, 67, 3, 73, 0], [342, 68, 2, 74, 0],
+  [344, 68, 3, 75, 0], [347, 72, 3, 78, 0], [350, 74, 2, 80, 0],
+
+  // Bars 22..23: 16th-Note BLAST-BEAT SHRED FINALE -> Chromatic Plunge!
+  [352, 81, 1, 0, 0], [353, 85, 1, 0, 0], [354, 88, 1, 0, 0], [355, 90, 1, 0, 0], [356, 88, 2, 81, 0], [358, 85, 2, 81, 0],
+  [360, 80, 1, 0, 0], [361, 84, 1, 0, 0], [362, 87, 1, 0, 0], [363, 90, 1, 0, 0], [364, 92, 4, 87, 1],
+  // Bar 23: Brutal chromatic plunge G# -> G -> F# -> F -> E -> D# -> D!
+  [368, 80, 2, 75, 0], [370, 79, 2, 74, 0], [372, 78, 2, 73, 0],
+  [374, 77, 2, 72, 0], [376, 76, 2, 71, 0], [378, 75, 2, 70, 0],
+];
+
+const ABY_EVENT_MAP = new Map();
+for (const [step, midi, dur, harm, vib] of ABY_EVENTS) {
+  ABY_EVENT_MAP.set(step, { midi, dur, harm, vib });
+}
+
+// Chainsaw thrash-metal 16th gallop guitar pattern
+const ABY_GUITAR_GALLOP = [2, 1, 1, 2, 1, 1, 2, 0, 2, 1, 1, 2, 1, 1, 2, 0];
+const ABY_GUITAR_BREAKDOWN = [2, 0, 0, 2, 0, 0, 2, 0, 2, 0, 0, 2, 0, 0, 2, 0];
+
 const CHIP_ARP_ORDER = [0, 1, 2, 3, 2, 1, 0, 2, 1, 2, 3, 2, 1, 3, 2, 1];
 
 function createPulseWave(ctx, duty = 0.25, harmonics = 32) {
@@ -981,6 +1141,7 @@ export class SoundFX {
 
   setBgmTrack(trackId) {
     if (
+      trackId === 'abyssOverlord' ||
       trackId === 'nekketsuBoss' ||
       trackId === 'cyberChip' ||
       trackId === 'blueBullet' ||
@@ -1019,6 +1180,7 @@ export class SoundFX {
   }
 
   getTrackTotalSteps() {
+    if (this.bgmTrack === 'abyssOverlord') return ABY_TOTAL_STEPS;
     if (this.bgmTrack === 'nekketsuBoss') return NEK_TOTAL_STEPS;
     if (this.bgmTrack === 'cyberChip') return CYB_TOTAL_STEPS;
     if (this.bgmTrack === 'symphonicArena') return SYM_TOTAL_STEPS;
@@ -1071,7 +1233,9 @@ export class SoundFX {
   }
 
   scheduleBgmStep(step, time, stepSec = this.getStepSec()) {
-    if (this.bgmTrack === 'nekketsuBoss') {
+    if (this.bgmTrack === 'abyssOverlord') {
+      this.scheduleAbyssOverlordStep(step, time, stepSec);
+    } else if (this.bgmTrack === 'nekketsuBoss') {
       this.scheduleNekketsuStep(step, time, stepSec);
     } else if (this.bgmTrack === 'cyberChip') {
       this.scheduleCyberChipStep(step, time, stepSec);
@@ -1079,6 +1243,171 @@ export class SoundFX {
       this.scheduleSymphonicStep(step, time, stepSec);
     } else {
       this.scheduleBlueBulletStep(step, time, stepSec);
+    }
+  }
+
+  // =====================================================
+  // Track 5 Scheduler: Abyss Overlord (24-Bar 186 BPM Final-Boss Thrash Metal)
+  // =====================================================
+  scheduleAbyssOverlordStep(step, time, stepSec) {
+    const ctx = this.ctx;
+    if (!ctx || !this.bgmMasterGain) return;
+
+    const bar = Math.floor(step / 16);
+    const beatStep = step % 16;
+    const baseHarmony = ABY_HARMONY[bar];
+    const nextHarmony = ABY_HARMONY[(bar + 1) % ABY_HARMONY.length];
+    const prevHarmony = ABY_HARMONY[(bar - 1 + ABY_HARMONY.length) % ABY_HARMONY.length];
+
+    const isAnticipateHit = Boolean(baseHarmony.anticipateNext) && beatStep === 14;
+    const wasAnticipatedOnDownbeat = Boolean(prevHarmony.anticipateNext) && beatStep === 0;
+    const harmony = isAnticipateHit
+      ? nextHarmony
+      : baseHarmony.split && beatStep >= 8
+        ? baseHarmony.split
+        : baseHarmony;
+
+    const isHalfTimeBreakdown = bar === 20 || bar === 21;
+    const isBlastFinale = bar === 22 || bar === 23;
+    const isChorus = bar >= 12 && bar < 20;
+    const isApocStop = bar === 11;
+    const isBreakBar = bar === 3 || bar === 11 || bar === 23;
+
+    // 1. Chainsaw Drop-C# Rhythm Guitar (16th-note gallops + crushing breakdown chugs!)
+    if (isApocStop) {
+      if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
+        this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 2.2, true);
+      }
+    } else if (isHalfTimeBreakdown) {
+      if (ABY_GUITAR_BREAKDOWN[beatStep] > 0) {
+        this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 2.1, true);
+      }
+    } else if (isAnticipateHit) {
+      this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 3.2, true);
+    } else if (!wasAnticipatedOnDownbeat && !(isBreakBar && beatStep >= 12)) {
+      const gHit = ABY_GUITAR_GALLOP[beatStep];
+      if (gHit > 0) {
+        const open = gHit === 2;
+        this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, open ? stepSec * 1.45 : stepSec * 0.52, open);
+      }
+    }
+
+    // 2. Growling Bass + NES Triangle Sub-Punch locked to gallops & breakdown!
+    if (isApocStop) {
+      if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
+        this.playBass(time, midiToFreq(harmony.root), stepSec * 2.2, true);
+        this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 2.0, 0.34);
+      }
+    } else if (isHalfTimeBreakdown) {
+      if (ABY_GUITAR_BREAKDOWN[beatStep] > 0) {
+        this.playBass(time, midiToFreq(harmony.root), stepSec * 2.2, true);
+        this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 2.0, 0.36);
+      }
+    } else if (isAnticipateHit) {
+      this.playBass(time, midiToFreq(harmony.root), stepSec * 3.0, true);
+    } else if (!wasAnticipatedOnDownbeat && beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
+      let bMidi = harmony.root;
+      if (beatStep === 6) bMidi = harmony.tritone;
+      else if (beatStep === 10) bMidi = harmony.root + 12;
+      else if (beatStep === 14) bMidi = harmony.fifth;
+      this.playBass(time, midiToFreq(bMidi), stepSec * 1.5, beatStep === 0 || beatStep === 8);
+    }
+
+    // 3. Screaming Hybrid Lead (25% NES Pulse + Overdriven Rock Guitar + 12.5% Dissonant Harmony!)
+    const ev = ABY_EVENT_MAP.get(step);
+    if (ev) {
+      this.playNesPulse(
+        time,
+        midiToFreq(ev.midi),
+        stepSec * ev.dur * 0.88,
+        '25',
+        isHalfTimeBreakdown ? 0.24 : 0.23,
+        Boolean(ev.vib)
+      );
+      this.playRockLeadGuitar(
+        time,
+        midiToFreq(ev.midi),
+        stepSec * ev.dur * 0.9,
+        0,
+        Boolean(ev.vib),
+        isChorus || isBlastFinale
+      );
+      if (ev.harm > 0) {
+        this.playNesPulse(time, midiToFreq(ev.harm), stepSec * ev.dur * 0.82, '12', 0.15, false);
+      }
+    }
+
+    // 4. Eerie Diminished-7th Siren Arpeggio under Chorus & Blast-Beat Finale!
+    if ((isChorus || (isBlastFinale && bar === 22)) && (!ev || ev.harm === 0)) {
+      const arpMidi = harmony.tones[CHIP_ARP_ORDER[beatStep]] + 12;
+      this.playNesPulse(time, midiToFreq(arpMidi), stepSec * 0.72, '12', 0.1, false);
+    }
+
+    // 5. Brutal 186 BPM Double-Kick Thrash / Breakdown / Blast-Beat Drums!
+    if (
+      (beatStep === 0 && (bar === 0 || bar === 2 || bar === 4 || bar === 8 || bar === 12 || bar === 16 || bar === 20 || bar === 22)) ||
+      (isApocStop && (beatStep === 0 || beatStep === 4 || beatStep === 8)) ||
+      (isHalfTimeBreakdown && (beatStep === 0 || beatStep === 6 || beatStep === 8 || beatStep === 14)) ||
+      (isAnticipateHit && (bar === 12 || bar === 14 || bar === 16 || bar === 18))
+    ) {
+      this.playCrash(time, isHalfTimeBreakdown ? 0.3 : 0.24);
+    }
+
+    let kick = false;
+    if (isApocStop) {
+      kick = beatStep === 0 || beatStep === 4 || beatStep === 8;
+    } else if (isHalfTimeBreakdown) {
+      // Crushing syncopated breakdown kicks matching guitar slams!
+      kick = ABY_GUITAR_BREAKDOWN[beatStep] > 0;
+    } else if (isBlastFinale) {
+      // Full 16th-note double-kick blast-beat assault!
+      kick = beatStep % 2 === 0 || beatStep === 1 || beatStep === 9;
+    } else if (isChorus) {
+      // Relentless double-bass thrash gallop!
+      kick = (!wasAnticipatedOnDownbeat && beatStep === 0) || beatStep === 2 || beatStep === 3 || beatStep === 6 || beatStep === 8 || beatStep === 10 || beatStep === 11 || isAnticipateHit;
+    } else {
+      kick = beatStep === 0 || beatStep === 2 || beatStep === 6 || beatStep === 8 || beatStep === 10 || beatStep === 14;
+    }
+    if (kick && !(isBreakBar && beatStep >= 12)) {
+      this.playKick(time, beatStep === 0 || beatStep === 8 || isHalfTimeBreakdown ? 0.76 : 0.56);
+    }
+
+    // Snare: half-time doom slap on beat 3 (step 8) during breakdown, blast hits on finale, ferocious 2 & 4 elsewhere!
+    if (isHalfTimeBreakdown) {
+      if (beatStep === 8) this.playSnare(time, 0.5);
+    } else if (isBlastFinale && bar === 22) {
+      if (beatStep === 2 || beatStep === 4 || beatStep === 6 || beatStep === 10 || beatStep === 12 || beatStep === 14) {
+        this.playSnare(time, beatStep === 4 || beatStep === 12 ? 0.46 : 0.34);
+      }
+    } else if (!isApocStop && (beatStep === 4 || (beatStep === 12 && !isBreakBar))) {
+      this.playSnare(time, 0.45);
+    }
+
+    // Savage 16th-note machine-gun fills!
+    if (bar === 3 && beatStep >= 12) {
+      if (beatStep === 12 || beatStep === 13) this.playSnare(time, 0.42);
+      if (beatStep === 14) this.playTom(time, 185);
+      if (beatStep === 15) this.playSnare(time, 0.48);
+    } else if (isApocStop && beatStep >= 12) {
+      if (beatStep === 12) this.playSnare(time, 0.46);
+      if (beatStep === 13) this.playTom(time, 220);
+      if (beatStep === 14) this.playTom(time, 160);
+      if (beatStep === 15) {
+        this.playSnare(time, 0.5);
+        this.playTom(time, 115);
+      }
+    } else if (bar === 23 && beatStep >= 12) {
+      if (beatStep === 12) this.playTom(time, 235);
+      if (beatStep === 13) this.playTom(time, 180);
+      if (beatStep === 14) this.playTom(time, 125);
+      if (beatStep === 15) this.playSnare(time, 0.52);
+    }
+
+    if (!isBreakBar || beatStep < 12) {
+      if (!isApocStop && !isHalfTimeBreakdown && beatStep % 2 === 0) {
+        const open = isChorus || isBlastFinale;
+        this.playHat(time, open ? 0.13 : 0.09, open ? 0.095 : 0.032);
+      }
     }
   }
 

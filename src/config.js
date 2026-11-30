@@ -1,8 +1,14 @@
-export const APP_VERSION = 'v0.10.2';
+export const APP_VERSION = 'v0.10.3';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
 export const BGM_TRACKS = {
+  abyssOverlord: {
+    id: 'abyssOverlord',
+    label: 'Abyss Overlord（漆黒スラッシュ・186 BPM）',
+    shortLabel: '漆黒激戦',
+    defaultBpm: 186,
+  },
   nekketsuBoss: {
     id: 'nekketsuBoss',
     label: 'Street Brawl 8-Bit（悪役中ボス系・172 BPM）',

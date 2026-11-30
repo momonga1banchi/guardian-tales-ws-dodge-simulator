@@ -6,12 +6,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.10.2';
-import { DodgeSimulationEngine } from './engine.js?v=0.10.2';
-import { ArenaRenderer } from './renderer.js?v=0.10.2';
-import { InputManager } from './input.js?v=0.10.2';
-import { SoundFX } from './audio.js?v=0.10.2';
-import { DemoPlayerController } from './demo.js?v=0.10.2';
+} from './config.js?v=0.10.3';
+import { DodgeSimulationEngine } from './engine.js?v=0.10.3';
+import { ArenaRenderer } from './renderer.js?v=0.10.3';
+import { InputManager } from './input.js?v=0.10.3';
+import { SoundFX } from './audio.js?v=0.10.3';
+import { DemoPlayerController } from './demo.js?v=0.10.3';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -21,7 +21,7 @@ const SLIDER_GROUPS = {
   ],
   'sliders-audio': [
     { key: 'bgmVolume', label: 'BGM音量', min: 0, max: 1.0, step: 0.05, unit: '' },
-    { key: 'bgmBpm', label: 'BGMテンポ (BPM)', min: 100, max: 200, step: 1, unit: ' BPM' },
+    { key: 'bgmBpm', label: 'BGMテンポ (BPM)', min: 100, max: 210, step: 1, unit: ' BPM' },
   ],
   'sliders-ws-leap': [
     { key: 'wsCooldownSec', label: 'WSクールタイム', min: 1.5, max: 9.0, step: 0.1, unit: 's' },
