@@ -6,154 +6,164 @@ function midiToFreq(midi) {
 const SILENT_WAV_DATA_URI =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-const BB_TOTAL_STEPS = 384; // 24 bars * 16th notes (Intro -> A -> B -> 8-bar Chorus -> Solo)
-const SYM_TOTAL_STEPS = 256; // 16 bars * 16th notes
-const NEK_TOTAL_STEPS = 384; // 24 bars * 16th notes (FC Nekketsu Mid-Boss Homage)
-const CYB_TOTAL_STEPS = 256; // 16 bars * 16th notes (Cyber 8-bit Speed Battle)
+const BB_TOTAL_STEPS = 384; // 24 bars * 16th notes (Crimson Velocity — Dark 90s Hard Rock)
+const SYM_TOTAL_STEPS = 384; // 24 bars * 16th notes (Colosseum Anthem — Dark Neoclassical Boss Rock)
+const NEK_TOTAL_STEPS = 384; // 24 bars * 16th notes (Street Brawl 8-Bit — Aggressive Mid-Boss Rock)
+const CYB_TOTAL_STEPS = 384; // 24 bars * 16th notes (Overdrive Chip — Cyber Villain 8-Bit Thrash)
 
 // =====================================================
-// Track 1: "Blue Bullet Homage" (90s Japanese Hard Rock)
-// Key: Eb Minor (D#m - half-step down rock guitar tuning!) | Default BPM: 138
-// 100% original composition with real J-Rock songwriting craft:
-//   - Bars 0-3:   Syncopated exotic Phrygian intro riff -> full-band explosion + break
-//   - Bars 4-7:   Tight palm-muted Verse (Aメロ) with clear rests & call-and-response
-//   - Bars 8-11:  Rising staircase Pre-Chorus (Bメロ) -> 3-hit band KI-ME & drum launch!
-//   - Bars 12-19: Soaring 8-bar Chorus (サビ) with "& of 4" upbeat chord anticipations ("食い")
-//   - Bars 20-23: Blistering 16th-note pentatonic & harmonic-minor Guitar Solo -> loop!
+// Track 1: "Crimson Velocity" (Dark, Gritty 90s Hard-Rock / Heavy Metal)
+// Key: Eb Minor / Phrygian bII (E) / Blues Tritone (A) | Default BPM: 144 | 24 Bars
 // =====================================================
 const BB_HARMONY = [
-  // Bars 0..3: Intro
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63] }, // 0: Ebm
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63] }, // 1: Ebm
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63] }, // 2: Ebm (full band slam)
-  { root: 35, fifth: 42, tones: [47, 51, 54, 59], split: { root: 37, fifth: 44, tones: [49, 53, 56, 61] } }, // 3: B -> Db
+  // Bars 0..3: Menacing Phrygian-Tritone Intro (Ebm | E bII! | Ebm | A -> Bb7 tritone slam!)
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63] }, // 0: Ebm
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 56, 59, 64] }, // 1: E (evil Phrygian bII!)
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63] }, // 2: Ebm
+  {
+    root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 69],
+    split: { root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 68] },
+  }, // 3: A -> Bb7 break
 
-  // Bars 4..7: Verse (Aメロ: Ebm -> Db -> B -> Bb7)
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63] }, // 4: Ebm
-  { root: 37, fifth: 44, tones: [49, 53, 56, 61] }, // 5: Db
-  { root: 35, fifth: 42, tones: [47, 51, 54, 59] }, // 6: B
-  { root: 34, fifth: 41, tones: [46, 50, 53, 56] }, // 7: Bb7
+  // Bars 4..7: Snarling Heavy-Rock Verse (Ebm | Ebm | Gb->Ab | A->Bb7 chromatic menace!)
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63] }, // 4: Ebm
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63] }, // 5: Ebm
+  {
+    root: 42, fifth: 49, b7: 52, tritone: 48, tones: [54, 58, 61, 66],
+    split: { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 68] },
+  }, // 6: Gb -> Ab
+  {
+    root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 69],
+    split: { root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 68] },
+  }, // 7: A -> Bb7
 
-  // Bars 8..11: Pre-Chorus (Bメロ: B -> Db -> Ebm -> Bb7 launch!)
-  { root: 35, fifth: 42, tones: [47, 51, 54, 59] }, // 8: B
-  { root: 37, fifth: 44, tones: [49, 53, 56, 61] }, // 9: Db
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63] }, // 10: Ebm
-  { root: 34, fifth: 41, tones: [46, 50, 53, 56] }, // 11: Bb7 (KI-ME + fill)
+  // Bars 8..11: Dark Aggressive Pre-Chorus (B | Ebm | E bII! | Bb7 3-hit KI-ME!)
+  { root: 35, fifth: 42, b7: 45, tritone: 41, tones: [47, 51, 54, 59] }, // 8: B
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63] }, // 9: Ebm
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 56, 59, 64] }, // 10: E (evil bII!)
+  { root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 68] }, // 11: Bb7 (KI-ME + fill)
 
-  // Bars 12..15: Chorus Part 1 (サビ前半: B -> Db -> Ebm -> Gb / Db/F)
-  { root: 35, fifth: 42, tones: [47, 51, 54, 59], anticipateNext: true }, // 12: B
-  { root: 37, fifth: 44, tones: [49, 53, 56, 61], anticipateNext: true }, // 13: Db
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63], anticipateNext: true }, // 14: Ebm
-  { root: 42, fifth: 49, tones: [54, 58, 61, 66], split: { root: 41, fifth: 49, tones: [53, 56, 61, 65] } }, // 15: Gb -> Db/F
+  // Bars 12..19: Savage 8-Bar Hard-Rock Chorus (Abm | Ebm | B->Db | Ebm->Bb7 | Abm | Ebm | E evil! | Bb7)
+  { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 59, 63, 68], anticipateNext: true }, // 12: Abm
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63], anticipateNext: true }, // 13: Ebm
+  {
+    root: 35, fifth: 42, b7: 45, tritone: 41, tones: [47, 51, 54, 59],
+    split: { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 53, 56, 61] },
+    anticipateNext: true,
+  }, // 14: B -> Db
+  {
+    root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63],
+    split: { root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 68] },
+  }, // 15: Ebm -> Bb7
+  { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 59, 63, 68], anticipateNext: true }, // 16: Abm
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63], anticipateNext: true }, // 17: Ebm
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 56, 59, 64], anticipateNext: true }, // 18: E (evil bII!)
+  { root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 68] }, // 19: Bb7 alarm!
 
-  // Bars 16..19: Chorus Part 2 (サビ後半: B -> Db -> Bb7 -> Ebm / Bb7)
-  { root: 35, fifth: 42, tones: [47, 51, 54, 59], anticipateNext: true }, // 16: B
-  { root: 37, fifth: 44, tones: [49, 53, 56, 61], anticipateNext: true }, // 17: Db
-  { root: 34, fifth: 41, tones: [46, 50, 53, 56], anticipateNext: true }, // 18: Bb7
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63], split: { root: 34, fifth: 41, tones: [46, 50, 53, 58] } }, // 19: Ebm -> Bb7
-
-  // Bars 20..23: Blazing Guitar Solo (G#m -> Ebm -> B/Db -> Bb7)
-  { root: 44, fifth: 51, tones: [56, 59, 63, 68] }, // 20: G#m
-  { root: 39, fifth: 46, tones: [51, 54, 58, 63] }, // 21: Ebm
-  { root: 35, fifth: 42, tones: [47, 51, 54, 59], split: { root: 37, fifth: 44, tones: [49, 53, 56, 61] } }, // 22: B -> Db
-  { root: 34, fifth: 41, tones: [46, 50, 53, 58] }, // 23: Bb7 turnaround
+  // Bars 20..23: Blistering Chromatic-Blues Metal Solo (Ebm->E | Ebm->Db | B->Bb7 | Bb7 chromatic descent!)
+  {
+    root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63],
+    split: { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 56, 59, 64] },
+  }, // 20: Ebm -> E
+  {
+    root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 54, 58, 63],
+    split: { root: 37, fifth: 44, b7: 47, tritone: 43, tones: [49, 53, 56, 61] },
+  }, // 21: Ebm -> Db
+  {
+    root: 35, fifth: 42, b7: 45, tritone: 41, tones: [47, 51, 54, 59],
+    split: { root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 68] },
+  }, // 22: B -> Bb7
+  { root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 68] }, // 23: Bb7 chromatic descent!
 ];
 
-// Razor-sharp syncopated exotic Phrygian intro riff (bars 0..2 + bar 3 climax):
+// Razor-sharp aggressive Phrygian-Tritone sitar-rock intro riff:
 // [step, midiNote, durSteps, slideFromSemitones]
 const BB_SITAR_EVENTS = [
-  // Bar 0 (Motif A: punchy syncopated 16th bounce + Phrygian b2 E5 sting!)
-  [0, 75, 2, 0], [3, 75, 1, 0], [4, 78, 2, -1], [6, 76, 2, 0],
-  [8, 75, 2, 0], [10, 73, 2, 0], [12, 70, 2, 0], [14, 73, 2, 0],
-  // Bar 1 (Motif A': climbs to high Bb5 peak & pulls back with exotic E5!)
-  [16, 75, 2, 0], [19, 75, 1, 0], [20, 78, 2, -1], [22, 80, 2, 0],
-  [24, 82, 3, -1], [27, 80, 1, 0], [28, 78, 2, 0], [30, 76, 2, 0],
-  // Bar 2 (Full band slams in — doubles Motif A!)
-  [32, 75, 2, 0], [35, 75, 1, 0], [36, 78, 2, -1], [38, 76, 2, 0],
-  [40, 75, 2, 0], [42, 73, 2, 0], [44, 70, 2, 0], [46, 73, 2, 0],
-  // Bar 3 (B -> Db soaring intro payoff before Verse!)
-  [48, 83, 2, 0], [50, 82, 2, 0], [52, 78, 2, 0], [54, 83, 2, 0],
-  [56, 85, 3, -1], [59, 82, 1, 0], [60, 80, 2, 0],
+  // Bar 0 (Ebm: Eb-Eb! Gb-Ab-A-Bb-A-Ab-Gb-Eb — mean blues-tritone snarl!)
+  [0, 75, 1, 0], [1, 75, 1, 0], [2, 78, 2, 0], [4, 80, 2, 0], [6, 81, 2, -1],
+  [8, 82, 2, 0], [10, 81, 1, 0], [11, 80, 1, 0], [12, 78, 2, 0], [14, 75, 2, 0],
+  // Bar 1 (E: evil Phrygian bII bite!)
+  [16, 76, 1, 0], [17, 76, 1, 0], [18, 80, 2, 0], [20, 83, 2, 0], [22, 82, 2, 0],
+  [24, 80, 2, 0], [26, 78, 2, 0], [28, 76, 2, 0], [30, 75, 2, 0],
+  // Bar 2 (Full band slams in!)
+  [32, 75, 1, 0], [33, 75, 1, 0], [34, 78, 2, 0], [36, 80, 2, 0], [38, 81, 2, -1],
+  [40, 82, 4, 0], [44, 80, 2, 0], [46, 78, 2, 0],
+  // Bar 3 (A -> Bb7 tritone-dominant slam!)
+  [48, 81, 2, 0], [50, 81, 2, 0], [52, 82, 4, -1],
+  [56, 74, 2, 0], [58, 77, 2, 0],
 ];
 
-// Hard-rock lead melody (crisp phrasing, real rests, selective climax bends ONLY):
-// [step, midiNote, durSteps, bendSemitones, vibrato(0/1)]
+// Aggressive dark hard-rock lead (selective bends ONLY on climax peaks, cutting 5th harmony in chorus!):
+// [step, midiNote, durSteps, bendSemitones, vibrato(0/1), harmMidi(0=none)]
 const BB_LEAD_EVENTS = [
-  // Bar 2..3: Heavy octave guitar reinforces the intro slam
-  [32, 63, 2, 0, 0], [35, 63, 1, 0, 0], [36, 66, 2, 0, 0], [38, 64, 2, 0, 0],
-  [40, 63, 2, 0, 0], [42, 61, 2, 0, 0], [44, 58, 2, 0, 0], [46, 61, 2, 0, 0],
-  [48, 71, 2, 0, 0], [50, 70, 2, 0, 0], [52, 66, 2, 0, 0], [54, 71, 2, 0, 0],
-  [56, 73, 3, 0, 0], [59, 70, 1, 0, 0], [60, 68, 2, 0, 0],
+  // Bars 2..3: Heavy octave guitar reinforces the Phrygian-tritone intro slam
+  [32, 63, 1, 0, 0, 70], [33, 63, 1, 0, 0, 0], [34, 66, 2, 0, 0, 73], [36, 68, 2, 0, 0, 75], [38, 69, 2, 0, 0, 76],
+  [40, 70, 4, 0, 1, 77], [44, 68, 2, 0, 0, 75], [46, 66, 2, 0, 0, 73],
+  [48, 69, 2, 0, 0, 76], [50, 69, 2, 0, 0, 76], [52, 70, 4, 0, 0, 77],
+  [56, 62, 2, 0, 0, 68], [58, 65, 2, 0, 0, 71],
 
-  // Bars 4..7: Verse (Aメロ — cool, rhythmic, breathing rests!)
+  // Bars 4..7: Gritty Snarling Heavy-Rock Verse!
   // Bar 4 (Ebm)
-  [64, 70, 2, 0, 0], [66, 70, 2, 0, 0], [68, 73, 2, 0, 0], [70, 75, 4, 0, 1],
-  [76, 73, 2, 0, 0], [78, 70, 2, 0, 0],
-  // Bar 5 (Db)
-  [80, 68, 4, 0, 1], [84, 66, 2, 0, 0], [86, 65, 2, 0, 0], [88, 68, 4, 0, 1],
-  [94, 70, 2, 0, 0],
-  // Bar 6 (B — rhythmic echo a step higher!)
-  [96, 71, 2, 0, 0], [98, 71, 2, 0, 0], [100, 73, 2, 0, 0], [102, 75, 4, 0, 1],
-  [108, 78, 2, 0, 0], [110, 77, 2, 0, 0],
-  // Bar 7 (Bb7 — dramatic harmonic-minor D5 tension!)
-  [112, 77, 4, 0, 0], [116, 75, 2, 0, 0], [118, 74, 6, 0, 1],
+  [64, 75, 2, 0, 0, 70], [66, 75, 1, 0, 0, 0], [67, 78, 1, 0, 0, 0], [68, 82, 2, 0, 0, 75], [70, 81, 2, 0, 0, 75],
+  [72, 80, 2, 0, 0, 75], [74, 78, 2, 0, 0, 73], [76, 75, 4, 0, 0, 70],
+  // Bar 5 (Ebm — menacing climb to Db6!)
+  [80, 73, 2, 0, 0, 68], [82, 75, 2, 0, 0, 70], [84, 78, 2, 0, 0, 73], [86, 80, 2, 0, 0, 75],
+  [88, 81, 2, 0, 0, 75], [90, 82, 2, 0, 0, 77], [92, 85, 4, 0, 1, 80],
+  // Bar 6 (Gb -> Ab heavy rock stomp!)
+  [96, 82, 2, 0, 0, 78], [98, 82, 1, 0, 0, 0], [99, 80, 1, 0, 0, 0], [100, 78, 2, 0, 0, 73], [102, 82, 2, 0, 0, 78],
+  [104, 84, 2, 0, 0, 80], [106, 84, 1, 0, 0, 0], [107, 82, 1, 0, 0, 0], [108, 80, 2, 0, 0, 75], [110, 84, 2, 0, 0, 80],
+  // Bar 7 (A -> Bb7 chromatic threat!)
+  [112, 85, 2, 0, 0, 81], [114, 81, 2, 0, 0, 76], [116, 85, 4, 0, 0, 81],
+  [120, 86, 2, 0, 0, 82], [122, 82, 2, 0, 0, 77], [124, 80, 2, 0, 0, 74], [126, 77, 2, 0, 0, 71],
 
-  // Bars 8..11: Pre-Chorus (Bメロ — rising staircase into launch!)
+  // Bars 8..11: Relentless Dark Pre-Chorus -> 3-Hit Band KI-ME!
   // Bar 8 (B)
-  [128, 78, 2, 0, 0], [130, 78, 2, 0, 0], [132, 77, 2, 0, 0], [134, 75, 4, 0, 1],
-  [140, 75, 2, 0, 0], [142, 77, 2, 0, 0],
-  // Bar 9 (Db — sequential step-up!)
-  [144, 80, 2, 0, 0], [146, 80, 2, 0, 0], [148, 78, 2, 0, 0], [150, 77, 4, 0, 1],
-  [156, 77, 2, 0, 0], [158, 78, 2, 0, 0],
-  // Bar 10 (Ebm — peaks on Bb5!)
-  [160, 82, 4, 0, 1], [164, 80, 2, 0, 0], [166, 78, 2, 0, 0],
-  [168, 80, 4, 0, 1], [172, 78, 2, 0, 0], [174, 77, 2, 0, 0],
-  // Bar 11 (Bb7 — 3-hit band KI-ME launch + 16th pickup!)
-  [176, 77, 2, 0, 0], [178, 78, 2, 0, 0], [180, 80, 4, 0, 1], [184, 82, 4, 1, 1],
-  [190, 78, 1, 0, 0], [191, 80, 1, 0, 0],
+  [128, 78, 2, 0, 0, 75], [130, 78, 1, 0, 0, 0], [131, 80, 1, 0, 0, 0], [132, 83, 4, 0, 1, 78],
+  [136, 82, 2, 0, 0, 78], [138, 80, 2, 0, 0, 75], [140, 78, 4, 0, 0, 75],
+  // Bar 9 (Ebm)
+  [144, 82, 2, 0, 0, 78], [146, 82, 1, 0, 0, 0], [147, 81, 1, 0, 0, 0], [148, 80, 2, 0, 0, 75], [150, 78, 2, 0, 0, 75],
+  [152, 82, 2, 0, 0, 78], [154, 85, 2, 0, 0, 80], [156, 87, 4, 0, 1, 82],
+  // Bar 10 (E evil Phrygian bII!)
+  [160, 88, 2, 0, 0, 83], [162, 87, 2, 0, 0, 83], [164, 83, 4, 0, 1, 80],
+  [168, 80, 2, 0, 0, 76], [170, 83, 2, 0, 0, 80], [172, 86, 4, 0, 0, 82],
+  // Bar 11 (Bb7 — 3-hit brutal hard-rock KI-ME!)
+  [176, 77, 2, 0, 0, 74], [180, 80, 2, 0, 0, 74], [184, 82, 4, 1, 1, 77],
 
-  // Bars 12..19: EXPLOSIVE 8-BAR CHORUS (サビ — soaring hook + "& of 4" anticipations!)
-  // Bar 12 (B -> anticipates Db at 206)
-  [192, 82, 4, 0, 1], [196, 80, 2, 0, 0], [198, 78, 2, 0, 0],
-  [200, 75, 2, 0, 0], [202, 78, 2, 0, 0], [204, 82, 2, 0, 0], [206, 80, 4, 0, 1],
-  // Bar 13 (Db -> anticipates Ebm at 222)
-  [210, 78, 2, 0, 0], [212, 77, 2, 0, 0], [214, 73, 2, 0, 0],
-  [216, 77, 2, 0, 0], [218, 80, 2, 0, 0], [220, 82, 2, 0, 0], [222, 82, 4, 0, 1],
-  // Bar 14 (Ebm — HIGH Eb6 CLIMAX -> anticipates Gb at 238)
-  [226, 85, 2, 0, 0], [228, 87, 4, 1, 1],
-  [232, 85, 2, 0, 0], [234, 82, 2, 0, 0], [236, 80, 2, 0, 0], [238, 82, 4, 0, 1],
-  // Bar 15 (Gb -> Db/F smooth step-down turnaround)
-  [242, 80, 2, 0, 0], [244, 78, 4, 0, 1], [248, 77, 4, 0, 1],
-  [252, 75, 2, 0, 0], [254, 77, 2, 0, 0],
+  // Bars 12..19: Savage 8-Bar Hard-Rock Chorus!
+  // Bar 12 (Abm -> anticipates Ebm at 206)
+  [192, 83, 4, 0, 1, 80], [196, 82, 2, 0, 0, 75], [198, 80, 2, 0, 0, 75],
+  [200, 78, 2, 0, 0, 75], [202, 80, 2, 0, 0, 75], [204, 83, 2, 0, 0, 80], [206, 82, 4, 0, 1, 78],
+  // Bar 13 (Ebm -> anticipates B at 222)
+  [210, 81, 2, 0, 0, 75], [212, 80, 2, 0, 0, 75], [214, 78, 2, 0, 0, 73],
+  [216, 75, 2, 0, 0, 70], [218, 78, 2, 0, 0, 73], [220, 82, 2, 0, 0, 77], [222, 83, 4, 0, 1, 78],
+  // Bar 14 (B -> Db -> anticipates Ebm at 238)
+  [226, 82, 2, 0, 0, 78], [228, 78, 4, 0, 0, 75],
+  [232, 80, 2, 0, 0, 77], [234, 82, 2, 0, 0, 77], [236, 85, 2, 0, 0, 80], [238, 87, 4, 1, 1, 82],
+  // Bar 15 (Ebm -> Bb7)
+  [242, 85, 2, 0, 0, 80], [244, 82, 4, 0, 0, 78],
+  [248, 80, 2, 0, 0, 74], [250, 78, 2, 0, 0, 75], [252, 77, 2, 0, 0, 74], [254, 78, 2, 0, 0, 75],
+  // Bar 16 (Abm -> anticipates Ebm at 270)
+  [256, 80, 2, 0, 0, 75], [258, 83, 2, 0, 0, 80], [260, 87, 4, 0, 1, 83],
+  [264, 85, 2, 0, 0, 80], [266, 83, 2, 0, 0, 80], [268, 82, 2, 0, 0, 75], [270, 82, 4, 0, 1, 78],
+  // Bar 17 (Ebm -> anticipates evil E at 286!)
+  [274, 81, 2, 0, 0, 75], [276, 80, 2, 0, 0, 75], [278, 78, 2, 0, 0, 73],
+  [280, 82, 2, 0, 0, 78], [282, 85, 2, 0, 0, 80], [284, 87, 2, 0, 0, 82], [286, 88, 4, 1, 1, 83],
+  // Bar 18 (E evil bII scream -> D6 razor alarm at 302!)
+  [290, 87, 2, 0, 0, 83], [292, 85, 2, 0, 0, 80], [294, 83, 4, 0, 0, 80],
+  [298, 80, 2, 0, 0, 76], [300, 83, 2, 0, 0, 80], [302, 86, 6, 1, 1, 82],
+  // Bar 19 (Bb7 harmonic-minor shred!)
+  [308, 83, 2, 0, 0, 80], [310, 82, 2, 0, 0, 77], [312, 80, 2, 0, 0, 74], [314, 78, 2, 0, 0, 75], [316, 77, 4, 0, 1, 74],
 
-  // Bar 16 (B — Chorus Part 2 lifts higher -> anticipates Db at 270)
-  [256, 78, 4, 0, 1], [260, 80, 2, 0, 0], [262, 82, 2, 0, 0],
-  [264, 83, 4, 0, 1], [268, 82, 2, 0, 0], [270, 80, 4, 0, 1],
-  // Bar 17 (Db -> anticipates Bb7 at 286)
-  [274, 82, 2, 0, 0], [276, 85, 4, 0, 1],
-  [280, 83, 2, 0, 0], [282, 82, 2, 0, 0], [284, 80, 2, 0, 0], [286, 82, 4, 0, 1],
-  // Bar 18 (Bb7 — Harmonic Minor D6 -> Eb6 goosebumps peak!)
-  [290, 80, 2, 0, 0], [292, 82, 2, 0, 0], [294, 86, 4, 1, 1],
-  [298, 87, 2, 0, 0], [300, 86, 2, 0, 0], [302, 87, 6, 0, 1],
-  // Bar 19 (Ebm -> Bb7 landing into Guitar Solo)
-  [308, 85, 2, 0, 0], [310, 82, 2, 0, 0], [312, 80, 2, 0, 0], [314, 78, 2, 0, 0],
-  [316, 77, 4, 0, 1],
-
-  // Bars 20..23: BLAZING GUITAR SOLO (clean 16th-note runs + expressive climax bends!)
-  // Bar 20 (G#m)
-  [320, 87, 3, 2, 1], [323, 85, 1, 0, 0], [324, 83, 2, 0, 0], [326, 82, 2, 0, 0],
-  [328, 80, 2, 0, 0], [330, 83, 2, 0, 0], [332, 87, 4, 0, 1],
-  // Bar 21 (Ebm)
-  [336, 90, 3, 2, 1], [339, 87, 1, 0, 0], [340, 85, 2, 0, 0], [342, 82, 2, 0, 0],
-  [344, 87, 2, 0, 0], [346, 85, 1, 0, 0], [347, 82, 1, 0, 0], [348, 80, 2, 0, 0], [350, 78, 2, 0, 0],
-  // Bar 22 (B -> Db fast heroic 16th ascent!)
-  [352, 78, 1, 0, 0], [353, 80, 1, 0, 0], [354, 82, 1, 0, 0], [355, 83, 1, 0, 0],
-  [356, 82, 2, 0, 0], [358, 78, 2, 0, 0],
-  [360, 80, 1, 0, 0], [361, 82, 1, 0, 0], [362, 85, 1, 0, 0], [363, 87, 1, 0, 0],
-  [364, 89, 4, 0, 1],
-  // Bar 23 (Bb7 harmonic-minor shred turnaround back to Bar 0!)
-  [368, 89, 2, 0, 0], [370, 87, 1, 0, 0], [371, 86, 1, 0, 0], [372, 82, 2, 0, 0], [374, 80, 2, 0, 0],
-  [376, 77, 2, 0, 0], [378, 80, 1, 0, 0], [379, 82, 1, 0, 0], [380, 86, 4, 1, 1],
+  // Bars 20..23: Blistering Chromatic-Blues Metal Guitar Solo!
+  [320, 75, 1, 0, 0, 0], [321, 78, 1, 0, 0, 0], [322, 80, 1, 0, 0, 0], [323, 81, 1, 0, 0, 0], [324, 82, 2, 0, 0, 75], [326, 75, 2, 0, 0, 70],
+  [328, 76, 1, 0, 0, 0], [329, 80, 1, 0, 0, 0], [330, 83, 1, 0, 0, 0], [331, 85, 1, 0, 0, 0], [332, 83, 2, 0, 0, 76], [334, 80, 2, 0, 0, 76],
+  [336, 75, 1, 0, 0, 0], [337, 78, 1, 0, 0, 0], [338, 82, 1, 0, 0, 0], [339, 85, 1, 0, 0, 0], [340, 87, 2, 1, 0, 82], [342, 82, 2, 0, 0, 78],
+  [344, 85, 2, 0, 0, 80], [346, 83, 1, 0, 0, 0], [347, 82, 1, 0, 0, 0], [348, 80, 2, 0, 0, 77], [350, 77, 2, 0, 0, 73],
+  [352, 78, 2, 0, 0, 75], [354, 75, 2, 0, 0, 71], [356, 83, 2, 0, 0, 78], [358, 82, 2, 0, 0, 78],
+  [360, 80, 2, 0, 0, 74], [362, 77, 2, 0, 0, 74], [364, 86, 4, 1, 1, 82],
+  // Bar 23: Menacing chromatic descent Bb -> A -> Ab -> G -> Gb -> F!
+  [368, 82, 2, 0, 0, 77], [370, 81, 2, 0, 0, 76], [372, 80, 2, 0, 0, 75],
+  [374, 79, 2, 0, 0, 74], [376, 78, 2, 0, 0, 73], [378, 77, 2, 0, 0, 72],
 ];
 
 const BB_SITAR_MAP = new Map();
@@ -161,73 +171,162 @@ for (const [step, midi, dur, slide] of BB_SITAR_EVENTS) {
   BB_SITAR_MAP.set(step, { midi, dur, slide });
 }
 const BB_LEAD_MAP = new Map();
-for (const [step, midi, dur, bend, vib] of BB_LEAD_EVENTS) {
-  BB_LEAD_MAP.set(step, { midi, dur, bend, vib });
+for (const [step, midi, dur, bend, vib, harm = 0] of BB_LEAD_EVENTS) {
+  BB_LEAD_MAP.set(step, { midi, dur, bend, vib, harm });
 }
 
 // Tight rock rhythm guitar patterns locked cleanly to 8-beat kick & snare (0=rest, 1=palm-mute, 2=open power chord)
-const BB_GUITAR_INTRO_SPARSE = [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0];
+const BB_GUITAR_INTRO_SPARSE = [2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 1, 0, 2, 0, 1, 0];
 const BB_GUITAR_VERSE = [2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 1, 0];
 const BB_GUITAR_PRECHORUS = [2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 2, 0];
 const BB_GUITAR_CHORUS = [2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 2, 0];
 
 // =====================================================
-// Track 2: "Symphonic Arena" (Heroic JRPG Boss-Battle Rock)
-// Key: E Minor | Default BPM: 148 | 16 Bars
+// Track 2: "Colosseum Anthem" (Dark Neoclassical Gothic Boss Rock)
+// Key: E Minor / Phrygian bII (F) / Harmonic Minor (D#) | Default BPM: 156 | 24 Bars
 // =====================================================
 const SYM_HARMONY = [
-  // Bars 0..7: Driving Battle A-Section (Em -> C -> D -> Bm | Em -> C -> Am -> B7)
-  { root: 40, fifth: 47, tones: [52, 55, 59, 64] }, // 0: Em
-  { root: 36, fifth: 43, tones: [48, 52, 55, 60] }, // 1: C
-  { root: 38, fifth: 45, tones: [50, 54, 57, 62] }, // 2: D
-  { root: 35, fifth: 42, tones: [47, 50, 54, 59] }, // 3: Bm
-  { root: 40, fifth: 47, tones: [52, 55, 59, 64] }, // 4: Em
-  { root: 36, fifth: 43, tones: [48, 52, 55, 60] }, // 5: C
-  { root: 33, fifth: 40, tones: [45, 48, 52, 57] }, // 6: Am
-  { root: 35, fifth: 42, tones: [47, 51, 54, 57] }, // 7: B7
+  // Bars 0..3: Gothic Boss Intro (Em | F Phrygian bII! | Em | Bb -> B7 tritone slam!)
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64] }, // 0: Em
+  { root: 41, fifth: 48, b7: 51, tritone: 47, tones: [53, 57, 60, 65] }, // 1: F (evil Phrygian bII!)
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64] }, // 2: Em
+  {
+    root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 70],
+    split: { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 69] },
+  }, // 3: Bb -> B7 break
 
-  // Bars 8..15: Soaring Arena Chorus (C -> D -> Em -> G | Am -> B7 -> Em -> B7)
-  { root: 36, fifth: 43, tones: [48, 52, 55, 60], anticipateNext: true }, // 8: C
-  { root: 38, fifth: 45, tones: [50, 54, 57, 62], anticipateNext: true }, // 9: D
-  { root: 40, fifth: 47, tones: [52, 55, 59, 64], anticipateNext: true }, // 10: Em
-  { root: 43, fifth: 50, tones: [55, 59, 62, 67] }, // 11: G
-  { root: 33, fifth: 40, tones: [45, 48, 52, 57], anticipateNext: true }, // 12: Am
-  { root: 35, fifth: 42, tones: [47, 51, 54, 57], anticipateNext: true }, // 13: B7
-  { root: 40, fifth: 47, tones: [52, 55, 59, 64] }, // 14: Em
-  { root: 35, fifth: 42, tones: [47, 51, 54, 59] }, // 15: B7 turnaround
+  // Bars 4..11: Ruthless Neoclassical A-Section (Em | Em | G->A | Bb->B7 | Em | D | C->B7 | Em KI-ME!)
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64] }, // 4: Em
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64] }, // 5: Em
+  {
+    root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 59, 62, 67],
+    split: { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 69] },
+  }, // 6: G -> A
+  {
+    root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 70],
+    split: { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 69] },
+  }, // 7: Bb -> B7
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64] }, // 8: Em
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 54, 57, 62] }, // 9: D
+  {
+    root: 36, fifth: 43, b7: 46, tritone: 42, tones: [48, 52, 55, 60],
+    split: { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 69] },
+  }, // 10: C -> B7
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64] }, // 11: Em (3-hit gothic stop!)
+
+  // Bars 12..19: Furious Dark Arena Chorus (Am | Em | C->D | Em->B7 | Am | Em | F evil! | B7 D#6 scream!)
+  { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 60, 64, 69], anticipateNext: true }, // 12: Am
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64], anticipateNext: true }, // 13: Em
+  {
+    root: 36, fifth: 43, b7: 46, tritone: 42, tones: [48, 52, 55, 60],
+    split: { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 54, 57, 62] },
+    anticipateNext: true,
+  }, // 14: C -> D
+  {
+    root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64],
+    split: { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 69] },
+  }, // 15: Em -> B7
+  { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 60, 64, 69], anticipateNext: true }, // 16: Am
+  { root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64], anticipateNext: true }, // 17: Em
+  { root: 41, fifth: 48, b7: 51, tritone: 47, tones: [53, 57, 60, 65], anticipateNext: true }, // 18: F (evil bII!)
+  { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 69] }, // 19: B7 gothic alarm!
+
+  // Bars 20..23: Neoclassical Shred Breakdown (Em->F | Em->D | C->B7 | B7 chromatic descent!)
+  {
+    root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64],
+    split: { root: 41, fifth: 48, b7: 51, tritone: 47, tones: [53, 57, 60, 65] },
+  }, // 20: Em -> F
+  {
+    root: 40, fifth: 47, b7: 50, tritone: 46, tones: [52, 55, 59, 64],
+    split: { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 54, 57, 62] },
+  }, // 21: Em -> D
+  {
+    root: 36, fifth: 43, b7: 46, tritone: 42, tones: [48, 52, 55, 60],
+    split: { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 69] },
+  }, // 22: C -> B7
+  { root: 47, fifth: 54, b7: 57, tritone: 53, tones: [59, 63, 66, 69] }, // 23: B7 chromatic descent!
 ];
 
-// Crisp, heroic JRPG Arena Boss melody with clear motifs, rests, and dramatic leaps!
-// [step, midiNote, durSteps, accent(0/1)]
+// Aggressive dark neoclassical gothic boss melody (Castlevania / Dark Arena style!):
+// [step, midiNote, durSteps, accent(0/1), harmMidi(0=none)]
 const SYM_LEAD_PHRASES = [
-  // Bars 0..3 (Motif A: punchy heroic leap E5 -> B5!)
-  [0, 64, 2, 1], [2, 67, 2, 0], [4, 71, 4, 1], [8, 72, 2, 0], [10, 71, 2, 0], [12, 67, 2, 0], [14, 71, 2, 0],
-  [16, 72, 4, 1], [20, 71, 2, 0], [22, 67, 2, 0], [24, 64, 4, 1], [30, 67, 2, 0],
-  [32, 66, 2, 1], [34, 69, 2, 0], [36, 74, 4, 1], [40, 72, 2, 0], [42, 71, 2, 0], [44, 69, 4, 0],
-  [48, 71, 6, 1], [54, 69, 2, 0], [56, 66, 4, 1], [60, 67, 2, 0], [62, 69, 2, 0],
+  // Bars 0..3: Menacing gothic intro (E-E! G-B-Bb-A-G-F-E!)
+  [0, 76, 1, 1, 0], [1, 76, 1, 0, 0], [2, 79, 2, 1, 0], [4, 83, 2, 1, 0], [6, 82, 2, 1, 0],
+  [8, 81, 2, 0, 0], [10, 79, 2, 0, 0], [12, 77, 2, 1, 0], [14, 76, 2, 0, 0],
+  [16, 77, 1, 1, 0], [17, 77, 1, 0, 0], [18, 81, 2, 1, 0], [20, 84, 2, 1, 0], [22, 83, 2, 0, 0],
+  [24, 81, 2, 0, 0], [26, 79, 2, 0, 0], [28, 77, 2, 1, 0], [30, 76, 2, 0, 0],
+  // Bar 2 (Full gothic band slams in!)
+  [32, 76, 1, 1, 71], [33, 76, 1, 0, 0], [34, 79, 2, 1, 76], [36, 83, 2, 1, 79], [38, 82, 2, 1, 76],
+  [40, 83, 4, 1, 79], [44, 81, 2, 0, 76], [46, 79, 2, 0, 74],
+  // Bar 3 (Bb -> B7 tritone-to-B7 neoclassical slam!)
+  [48, 82, 2, 1, 77], [50, 82, 2, 1, 77], [52, 83, 4, 1, 78],
+  [56, 75, 2, 1, 71], [58, 78, 2, 1, 75],
 
-  // Bars 4..7 (Motif A' lifts into B7 climax!)
-  [64, 71, 2, 1], [66, 74, 2, 0], [68, 76, 4, 1], [72, 74, 2, 0], [74, 71, 2, 0], [76, 67, 2, 0], [78, 71, 2, 0],
-  [80, 72, 4, 1], [84, 74, 2, 0], [86, 76, 2, 0], [88, 79, 4, 1], [94, 76, 2, 0],
-  [96, 76, 2, 1], [98, 74, 2, 0], [100, 72, 2, 0], [102, 71, 2, 0], [104, 69, 4, 1], [108, 72, 2, 0], [110, 74, 2, 0],
-  [112, 75, 4, 1], [116, 78, 4, 1], [120, 79, 2, 1], [122, 78, 2, 0], [124, 75, 4, 1],
+  // Bars 4..11: Ruthless Baroque-Metal A-Section!
+  // Bar 4 (Em: rapid baroque harmonic-minor turn!)
+  [64, 76, 1, 1, 71], [65, 75, 1, 0, 0], [66, 76, 2, 1, 71], [68, 79, 2, 1, 76], [70, 83, 2, 1, 79],
+  [72, 82, 2, 1, 76], [74, 81, 2, 0, 76], [76, 79, 2, 0, 74], [78, 76, 2, 0, 71],
+  // Bar 5 (Em — soaring dark climb!)
+  [80, 79, 2, 1, 76], [82, 83, 2, 1, 79], [84, 86, 2, 1, 83], [86, 85, 2, 1, 81],
+  [88, 86, 2, 1, 83], [90, 87, 2, 1, 83], [92, 88, 4, 1, 83],
+  // Bar 6 (G -> A menacing march!)
+  [96, 83, 2, 1, 79], [98, 83, 1, 0, 0], [99, 81, 1, 0, 0], [100, 79, 2, 1, 74], [102, 83, 2, 1, 79],
+  [104, 85, 2, 1, 81], [106, 85, 1, 0, 0], [107, 83, 1, 0, 0], [108, 81, 2, 1, 76], [110, 85, 2, 1, 81],
+  // Bar 7 (Bb -> B7 chromatic villain threat!)
+  [112, 86, 2, 1, 82], [114, 82, 2, 1, 77], [116, 86, 4, 1, 82],
+  [120, 87, 2, 1, 83], [122, 83, 2, 1, 78], [124, 81, 2, 0, 75], [126, 78, 2, 1, 75],
+  // Bar 8 (Em)
+  [128, 76, 1, 1, 71], [129, 75, 1, 0, 0], [130, 76, 2, 1, 71], [132, 79, 2, 1, 76], [134, 83, 2, 1, 79],
+  [136, 82, 2, 1, 76], [138, 83, 2, 1, 79], [140, 88, 4, 1, 83],
+  // Bar 9 (D)
+  [144, 86, 2, 1, 81], [146, 86, 1, 0, 0], [147, 84, 1, 0, 0], [148, 81, 2, 1, 74], [150, 86, 2, 1, 81],
+  [152, 88, 2, 1, 81], [154, 86, 2, 0, 81], [156, 81, 4, 1, 74],
+  // Bar 10 (C -> B7 dark neoclassical descent!)
+  [160, 84, 2, 1, 79], [162, 79, 2, 0, 72], [164, 88, 4, 1, 84],
+  [168, 87, 2, 1, 83], [170, 83, 2, 0, 78], [172, 81, 2, 0, 75], [174, 78, 2, 1, 75],
+  // Bar 11 (Em — 3-hit brutal gothic KI-ME!)
+  [176, 76, 2, 1, 71], [180, 79, 2, 1, 76], [184, 83, 4, 1, 76],
 
-  // Bars 8..11 (Chorus Part 1: soaring arena anthem with "& of 4" anticipations!)
-  [128, 79, 4, 1], [132, 76, 2, 0], [134, 79, 2, 0], [136, 81, 2, 1], [138, 79, 2, 0], [140, 76, 2, 0], [142, 78, 4, 1],
-  [146, 76, 2, 0], [148, 74, 4, 1], [152, 78, 2, 0], [154, 79, 2, 0], [156, 81, 2, 0], [158, 83, 4, 1],
-  [162, 81, 2, 0], [164, 79, 4, 1], [168, 76, 2, 0], [170, 79, 2, 0], [172, 83, 2, 0], [174, 86, 4, 1],
-  [178, 84, 2, 0], [180, 83, 4, 1], [184, 79, 4, 1], [188, 76, 2, 0], [190, 79, 2, 0],
+  // Bars 12..19: Furious Dark Arena Chorus!
+  // Bar 12 (Am -> anticipates Em at 206)
+  [192, 84, 4, 1, 81], [196, 83, 2, 0, 76], [198, 81, 2, 0, 76],
+  [200, 79, 2, 0, 76], [202, 81, 2, 0, 76], [204, 84, 2, 1, 81], [206, 83, 4, 1, 79],
+  // Bar 13 (Em -> anticipates C at 222)
+  [210, 82, 2, 1, 76], [212, 81, 2, 0, 76], [214, 79, 2, 0, 74],
+  [216, 76, 2, 1, 71], [218, 79, 2, 0, 74], [220, 83, 2, 1, 78], [222, 84, 4, 1, 79],
+  // Bar 14 (C -> D -> anticipates Em at 238)
+  [226, 83, 2, 0, 79], [228, 79, 4, 1, 76],
+  [232, 81, 2, 1, 78], [234, 83, 2, 0, 78], [236, 86, 2, 1, 81], [238, 88, 4, 1, 83],
+  // Bar 15 (Em -> B7)
+  [242, 86, 2, 0, 81], [244, 83, 4, 1, 79],
+  [248, 81, 2, 1, 75], [250, 79, 2, 0, 76], [252, 78, 2, 1, 75], [254, 79, 2, 0, 76],
+  // Bar 16 (Am -> anticipates Em at 270)
+  [256, 81, 2, 1, 76], [258, 84, 2, 1, 81], [260, 88, 4, 1, 84],
+  [264, 86, 2, 0, 81], [266, 84, 2, 0, 81], [268, 83, 2, 0, 76], [270, 83, 4, 1, 79],
+  // Bar 17 (Em -> anticipates evil F at 286!)
+  [274, 82, 2, 1, 76], [276, 81, 2, 0, 76], [278, 79, 2, 0, 74],
+  [280, 83, 2, 1, 79], [282, 86, 2, 1, 81], [284, 88, 2, 1, 83], [286, 89, 4, 1, 84],
+  // Bar 18 (F evil Phrygian bII drop -> D#6 gothic scream at 302!)
+  [290, 88, 2, 1, 84], [292, 86, 2, 0, 81], [294, 84, 4, 1, 81],
+  [298, 81, 2, 0, 77], [300, 84, 2, 1, 81], [302, 87, 6, 1, 83],
+  // Bar 19 (B7 harmonic-minor shred!)
+  [308, 84, 2, 1, 81], [310, 83, 2, 0, 78], [312, 81, 2, 0, 75], [314, 79, 2, 0, 76], [316, 78, 4, 1, 75],
 
-  // Bars 12..15 (Chorus Part 2: E6 heroic peak + B7 turnaround!)
-  [192, 81, 4, 1], [196, 83, 2, 0], [198, 84, 2, 1], [200, 83, 2, 0], [202, 81, 2, 0], [204, 79, 2, 0], [206, 78, 4, 1],
-  [210, 75, 2, 0], [212, 78, 4, 1], [216, 81, 2, 0], [218, 83, 2, 0], [220, 87, 2, 1], [222, 88, 6, 1],
-  [228, 86, 2, 0], [230, 83, 2, 0], [232, 79, 4, 1], [236, 76, 4, 0],
-  [240, 78, 2, 1], [242, 81, 2, 0], [244, 83, 4, 1], [248, 81, 2, 0], [250, 78, 2, 0], [252, 75, 4, 1],
+  // Bars 20..23: Neoclassical Shred Breakdown & Chromatic Descent!
+  [320, 76, 1, 1, 0], [321, 79, 1, 0, 0], [322, 81, 1, 0, 0], [323, 82, 1, 0, 0], [324, 83, 2, 1, 76], [326, 76, 2, 0, 71],
+  [328, 77, 1, 1, 0], [329, 81, 1, 0, 0], [330, 84, 1, 0, 0], [331, 86, 1, 0, 0], [332, 84, 2, 1, 77], [334, 81, 2, 0, 77],
+  [336, 76, 1, 1, 0], [337, 79, 1, 0, 0], [338, 83, 1, 0, 0], [339, 86, 1, 0, 0], [340, 88, 2, 1, 83], [342, 83, 2, 0, 79],
+  [344, 86, 2, 1, 81], [346, 84, 1, 0, 0], [347, 83, 1, 0, 0], [348, 81, 2, 1, 78], [350, 78, 2, 0, 74],
+  [352, 79, 2, 1, 76], [354, 76, 2, 0, 72], [356, 84, 2, 1, 79], [358, 83, 2, 0, 79],
+  [360, 81, 2, 1, 75], [362, 78, 2, 1, 75], [364, 87, 4, 1, 83],
+  // Bar 23: Menacing chromatic descent B -> Bb -> A -> Ab -> G -> F# + tom roll!
+  [368, 83, 2, 1, 78], [370, 82, 2, 1, 77], [372, 81, 2, 1, 76],
+  [374, 80, 2, 1, 75], [376, 79, 2, 1, 74], [378, 78, 2, 1, 73],
 ];
 
 const SYM_LEAD_MAP = new Map();
-for (const [step, midi, dur, accent] of SYM_LEAD_PHRASES) {
-  SYM_LEAD_MAP.set(step, { midi, dur, accent });
+for (const [step, midi, dur, accent, harm = 0] of SYM_LEAD_PHRASES) {
+  SYM_LEAD_MAP.set(step, { midi, dur, accent, harm });
 }
 
 const STRING_OSTINATO = [0, 2, 1, 3, 2, 3, 1, 2, 0, 3, 2, 1, 3, 2, 1, 3];
@@ -387,61 +486,152 @@ for (const [step, midi, dur, harm, vib] of NEK_EVENTS) {
 }
 
 // =====================================================
-// Track 4: "Cyber 8-bit Speed Battle" (Retro Arcade / Mega Man X Chiptune)
-// Key: D Minor | Default BPM: 162 | 16 Bars
+// Track 4: "Overdrive Chip" (Ruthless 24-Bar Cyber-Villain 8-Bit Thrash)
+// Key: D Minor / Phrygian bII (Eb) / Tritone (Ab) | Default BPM: 166 | 24 Bars
 // =====================================================
 const CYB_HARMONY = [
-  // Bars 0..7: Relentless Cyber Boss A-Section (Dm | Bb | C | Am | Dm | Bb | Gm | A7)
-  { root: 38, fifth: 45, tones: [50, 53, 57, 62] }, // 0: Dm
-  { root: 34, fifth: 41, tones: [46, 50, 53, 58] }, // 1: Bb
-  { root: 36, fifth: 43, tones: [48, 52, 55, 60] }, // 2: C
-  { root: 33, fifth: 40, tones: [45, 48, 52, 57] }, // 3: Am
-  { root: 38, fifth: 45, tones: [50, 53, 57, 62] }, // 4: Dm
-  { root: 34, fifth: 41, tones: [46, 50, 53, 58] }, // 5: Bb
-  { root: 43, fifth: 50, tones: [55, 58, 62, 67] }, // 6: Gm
-  { root: 45, fifth: 52, tones: [57, 61, 64, 67] }, // 7: A7
+  // Bars 0..3: Menacing Cyber-Laser Intro (Dm | Eb bII! | Dm | Ab -> A7 tritone slam!)
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62] }, // 0: Dm
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 55, 58, 63] }, // 1: Eb (evil bII!)
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62] }, // 2: Dm
+  {
+    root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 68],
+    split: { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 67] },
+  }, // 3: Ab -> A7 break
 
-  // Bars 8..15: Soaring Arcade Boss Chorus (Bb | C | Dm | F | Gm | A7 | Dm | A7)
-  { root: 34, fifth: 41, tones: [46, 50, 53, 58], anticipateNext: true }, // 8: Bb
-  { root: 36, fifth: 43, tones: [48, 52, 55, 60], anticipateNext: true }, // 9: C
-  { root: 38, fifth: 45, tones: [50, 53, 57, 62], anticipateNext: true }, // 10: Dm
-  { root: 41, fifth: 48, tones: [53, 57, 60, 65] }, // 11: F
-  { root: 43, fifth: 50, tones: [55, 58, 62, 67], anticipateNext: true }, // 12: Gm
-  { root: 45, fifth: 52, tones: [57, 61, 64, 67], anticipateNext: true }, // 13: A7
-  { root: 38, fifth: 45, tones: [50, 53, 57, 62] }, // 14: Dm
-  { root: 45, fifth: 52, tones: [57, 61, 64, 69] }, // 15: A7 turnaround
+  // Bars 4..11: Ruthless Angular Cyber A-Section (Dm | Dm | F->G | Ab->A7 | Dm | C | Bb->A7 | Dm KI-ME!)
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62] }, // 4: Dm
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62] }, // 5: Dm
+  {
+    root: 41, fifth: 48, b7: 51, tritone: 47, tones: [53, 57, 60, 65],
+    split: { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 59, 62, 67] },
+  }, // 6: F -> G
+  {
+    root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 68],
+    split: { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 67] },
+  }, // 7: Ab -> A7 chromatic escalation!
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62] }, // 8: Dm
+  { root: 36, fifth: 43, b7: 46, tritone: 42, tones: [48, 52, 55, 60] }, // 9: C
+  {
+    root: 34, fifth: 41, b7: 44, tritone: 40, tones: [46, 50, 53, 58],
+    split: { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 67] },
+  }, // 10: Bb -> A7
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62] }, // 11: Dm (3-hit stop!)
+
+  // Bars 12..19: High-Voltage Cyber Boss Chorus (Gm | Dm | Bb->C | Dm->A7 | Gm | Dm | Eb evil! | A7 alarm!)
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67], anticipateNext: true }, // 12: Gm
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62], anticipateNext: true }, // 13: Dm
+  {
+    root: 34, fifth: 41, b7: 44, tritone: 40, tones: [46, 50, 53, 58],
+    split: { root: 36, fifth: 43, b7: 46, tritone: 42, tones: [48, 52, 55, 60] },
+    anticipateNext: true,
+  }, // 14: Bb -> C
+  {
+    root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62],
+    split: { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 67] },
+  }, // 15: Dm -> A7
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67], anticipateNext: true }, // 16: Gm
+  { root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62], anticipateNext: true }, // 17: Dm
+  { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 55, 58, 63], anticipateNext: true }, // 18: Eb (evil bII!)
+  { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 67] }, // 19: A7 alarm!
+
+  // Bars 20..23: Blazing Cyber Shred Breakdown (Dm->Eb | Dm->C | Bb->A7 | A7 chromatic descent!)
+  {
+    root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62],
+    split: { root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 55, 58, 63] },
+  }, // 20: Dm -> Eb
+  {
+    root: 38, fifth: 45, b7: 48, tritone: 44, tones: [50, 53, 57, 62],
+    split: { root: 36, fifth: 43, b7: 46, tritone: 42, tones: [48, 52, 55, 60] },
+  }, // 21: Dm -> C
+  {
+    root: 34, fifth: 41, b7: 44, tritone: 40, tones: [46, 50, 53, 58],
+    split: { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 67] },
+  }, // 22: Bb -> A7
+  { root: 45, fifth: 52, b7: 55, tritone: 51, tones: [57, 61, 64, 67] }, // 23: A7 chromatic descent -> loop!
 ];
 
-// [step, midi, dur, vib]
+// [step, leadMidi, durSteps, harmMidi(0=none), vib(0/1)]
 const CYB_LEAD_EVENTS = [
-  // Bars 0..3: Razor-sharp chiptune laser lead!
-  [0, 74, 2, 0], [2, 77, 2, 0], [4, 81, 4, 1], [8, 79, 2, 0], [10, 77, 2, 0], [12, 76, 2, 0], [14, 74, 2, 0],
-  [16, 77, 4, 1], [20, 74, 2, 0], [22, 70, 2, 0], [24, 74, 4, 1], [30, 76, 2, 0],
-  [32, 79, 2, 0], [34, 77, 2, 0], [36, 76, 4, 1], [40, 72, 2, 0], [42, 76, 2, 0], [44, 79, 4, 0],
-  [48, 81, 4, 1], [52, 79, 2, 0], [54, 76, 2, 0], [56, 72, 4, 1], [62, 74, 2, 0],
+  // Bars 0..3: Piercing octave-leaping cyber-villain laser intro!
+  // Bar 0 (Dm: D5 -> D6! C6-Bb5-A5-Ab5-A5!)
+  [0, 74, 2, 0, 0], [2, 86, 2, 0, 0], [4, 84, 1, 0, 0], [5, 82, 1, 0, 0], [6, 81, 2, 0, 0],
+  [8, 80, 2, 0, 0], [10, 81, 2, 0, 0], [12, 77, 2, 0, 0], [14, 74, 2, 0, 0],
+  // Bar 1 (Eb: Phrygian bII cyber menace!)
+  [16, 75, 2, 0, 0], [18, 87, 2, 0, 0], [20, 86, 1, 0, 0], [21, 82, 1, 0, 0], [22, 79, 2, 0, 0],
+  [24, 82, 2, 0, 0], [26, 79, 2, 0, 0], [28, 75, 2, 0, 0], [30, 74, 2, 0, 0],
+  // Bar 2 (Dm: full band slams in with cutting 5th harmony!)
+  [32, 74, 2, 69, 0], [34, 86, 2, 81, 0], [36, 84, 1, 0, 0], [37, 82, 1, 0, 0], [38, 81, 2, 74, 0],
+  [40, 80, 2, 74, 0], [42, 81, 2, 76, 0], [44, 86, 4, 81, 1],
+  // Bar 3 (Ab -> A7 tritone slam + machine-gun fill!)
+  [48, 80, 2, 75, 0], [50, 80, 2, 75, 0], [52, 81, 4, 76, 0],
+  [56, 85, 2, 79, 0], [58, 88, 2, 81, 0],
 
-  // Bars 4..7: Climbs into A7 harmonic-minor launch!
-  [64, 74, 2, 0], [66, 77, 2, 0], [68, 81, 2, 0], [70, 86, 4, 1], [74, 84, 2, 0], [76, 81, 2, 0], [78, 79, 2, 0],
-  [80, 77, 4, 1], [84, 79, 2, 0], [86, 81, 2, 0], [88, 82, 4, 1], [94, 81, 2, 0],
-  [96, 79, 2, 0], [98, 82, 2, 0], [100, 86, 4, 1], [104, 84, 2, 0], [106, 82, 2, 0], [108, 81, 2, 0], [110, 79, 2, 0],
-  [112, 81, 4, 1], [116, 85, 4, 1], [120, 88, 4, 1],
+  // Bars 4..11: Ruthless Angular Cyber A-Section!
+  // Bar 4 (Dm)
+  [64, 74, 1, 69, 0], [65, 74, 1, 0, 0], [66, 77, 2, 74, 0], [68, 81, 2, 74, 0], [70, 80, 2, 74, 0],
+  [72, 79, 2, 74, 0], [74, 77, 2, 72, 0], [76, 76, 2, 70, 0], [78, 74, 2, 69, 0],
+  // Bar 5 (Dm — stabbing high octave jump!)
+  [80, 86, 2, 81, 0], [82, 86, 1, 0, 0], [83, 84, 1, 0, 0], [84, 81, 2, 74, 0], [86, 80, 2, 74, 0],
+  [88, 81, 2, 76, 0], [90, 84, 2, 79, 0], [92, 86, 4, 81, 1],
+  // Bar 6 (F -> G aggressive march!)
+  [96, 81, 2, 77, 0], [98, 81, 1, 0, 0], [99, 79, 1, 0, 0], [100, 77, 2, 72, 0], [102, 81, 2, 77, 0],
+  [104, 83, 2, 79, 0], [106, 83, 1, 0, 0], [107, 81, 1, 0, 0], [108, 79, 2, 74, 0], [110, 83, 2, 79, 0],
+  // Bar 7 (Ab -> A7 chromatic villain threat!)
+  [112, 84, 2, 80, 0], [114, 80, 2, 75, 0], [116, 84, 4, 80, 0],
+  [120, 85, 2, 81, 0], [122, 81, 2, 76, 0], [124, 79, 2, 73, 0], [126, 76, 2, 70, 0],
+  // Bar 8 (Dm — motif slams back!)
+  [128, 74, 1, 69, 0], [129, 74, 1, 0, 0], [130, 77, 2, 74, 0], [132, 81, 2, 74, 0], [134, 80, 2, 74, 0],
+  [136, 79, 2, 74, 0], [138, 81, 2, 76, 0], [140, 86, 4, 81, 1],
+  // Bar 9 (C — relentless punch!)
+  [144, 84, 2, 79, 0], [146, 84, 1, 0, 0], [147, 82, 1, 0, 0], [148, 79, 2, 72, 0], [150, 84, 2, 79, 0],
+  [152, 86, 2, 79, 0], [154, 84, 2, 79, 0], [156, 79, 4, 72, 0],
+  // Bar 10 (Bb -> A7 dark drop!)
+  [160, 82, 2, 77, 0], [162, 77, 2, 70, 0], [164, 86, 4, 82, 1],
+  [168, 85, 2, 81, 0], [170, 81, 2, 76, 0], [172, 79, 2, 73, 0], [174, 76, 2, 73, 0],
+  // Bar 11 (Dm — 3-hit brutal cyber KI-ME!)
+  [176, 74, 2, 69, 0], [180, 77, 2, 74, 0], [184, 81, 4, 74, 0],
 
-  // Bars 8..11: High-voltage Arcade Chorus!
-  [128, 86, 4, 1], [132, 84, 2, 0], [134, 82, 2, 0], [136, 81, 2, 0], [138, 82, 2, 0], [140, 86, 2, 0], [142, 84, 4, 1],
-  [146, 82, 2, 0], [148, 81, 4, 1], [152, 79, 2, 0], [154, 81, 2, 0], [156, 84, 2, 0], [158, 86, 4, 1],
-  [162, 84, 2, 0], [164, 81, 4, 1], [168, 86, 2, 0], [170, 88, 2, 0], [172, 89, 2, 0], [174, 88, 4, 1],
-  [178, 86, 2, 0], [180, 84, 4, 1], [184, 81, 4, 1], [188, 79, 2, 0], [190, 81, 2, 0],
+  // Bars 12..19: High-Voltage Cyber Boss Chorus!
+  // Bar 12 (Gm -> anticipates Dm at 206)
+  [192, 82, 2, 79, 0], [194, 86, 2, 82, 0], [196, 89, 4, 86, 1],
+  [200, 88, 2, 82, 0], [202, 86, 2, 82, 0], [204, 82, 2, 79, 0], [206, 81, 4, 77, 1],
+  // Bar 13 (Dm -> anticipates Bb at 222)
+  [210, 80, 2, 74, 0], [212, 81, 2, 74, 0], [214, 86, 4, 81, 1],
+  [218, 84, 2, 79, 0], [220, 81, 2, 77, 0], [222, 82, 4, 77, 1],
+  // Bar 14 (Bb -> C -> anticipates Dm at 238)
+  [226, 81, 2, 77, 0], [228, 77, 4, 74, 0],
+  [232, 79, 2, 76, 0], [234, 81, 2, 76, 0], [236, 84, 2, 79, 0], [238, 86, 4, 81, 1],
+  // Bar 15 (Dm -> A7)
+  [242, 84, 2, 79, 0], [244, 81, 4, 77, 0],
+  [248, 79, 2, 73, 0], [250, 77, 2, 74, 0], [252, 76, 2, 73, 0], [254, 77, 2, 74, 0],
+  // Bar 16 (Gm -> anticipates Dm at 270)
+  [256, 79, 2, 74, 0], [258, 82, 2, 79, 0], [260, 86, 4, 82, 1],
+  [264, 89, 2, 86, 0], [266, 86, 2, 82, 0], [268, 82, 2, 79, 0], [270, 86, 4, 81, 1],
+  // Bar 17 (Dm -> anticipates evil Eb at 286!)
+  [274, 85, 2, 81, 0], [276, 84, 2, 79, 0], [278, 81, 2, 77, 0],
+  [280, 86, 2, 81, 0], [282, 88, 2, 81, 0], [284, 89, 2, 86, 0], [286, 91, 4, 87, 1],
+  // Bar 18 (Eb evil bII drop -> C#6 razor alarm at 302!)
+  [290, 89, 2, 86, 0], [292, 87, 2, 82, 0], [294, 86, 4, 82, 0],
+  [298, 82, 2, 79, 0], [300, 86, 2, 82, 0], [302, 85, 6, 81, 1],
+  // Bar 19 (A7 harmonic-minor shred!)
+  [308, 88, 2, 85, 0], [310, 86, 2, 81, 0], [312, 85, 2, 81, 0], [314, 82, 2, 79, 0], [316, 81, 4, 76, 1],
 
-  // Bars 12..15: Final-Boss Peak & Shred Loop!
-  [192, 82, 4, 1], [196, 84, 2, 0], [198, 86, 2, 0], [200, 89, 4, 1], [204, 88, 2, 0], [206, 85, 4, 1],
-  [210, 81, 2, 0], [212, 85, 4, 1], [216, 88, 2, 0], [218, 89, 2, 0], [220, 91, 2, 0], [222, 93, 6, 1],
-  [228, 89, 2, 0], [230, 86, 2, 0], [232, 81, 4, 1], [236, 77, 4, 0],
-  [240, 81, 2, 0], [242, 85, 2, 0], [244, 88, 4, 1], [248, 85, 2, 0], [250, 81, 2, 0], [252, 79, 2, 0], [254, 76, 2, 0],
+  // Bars 20..23: Blazing Cyber Shred Breakdown & Chromatic Descent!
+  [320, 74, 1, 0, 0], [321, 77, 1, 0, 0], [322, 79, 1, 0, 0], [323, 80, 1, 0, 0], [324, 81, 2, 74, 0], [326, 74, 2, 69, 0],
+  [328, 75, 1, 0, 0], [329, 79, 1, 0, 0], [330, 82, 1, 0, 0], [331, 86, 1, 0, 0], [332, 87, 2, 82, 0], [334, 82, 2, 79, 0],
+  [336, 74, 1, 0, 0], [337, 77, 1, 0, 0], [338, 81, 1, 0, 0], [339, 86, 1, 0, 0], [340, 89, 2, 86, 0], [342, 86, 2, 81, 0],
+  [344, 88, 2, 84, 0], [346, 86, 1, 0, 0], [347, 84, 1, 0, 0], [348, 81, 2, 76, 0], [350, 79, 2, 72, 0],
+  [352, 82, 2, 77, 0], [354, 77, 2, 70, 0], [356, 86, 2, 82, 0], [358, 84, 2, 79, 0],
+  [360, 81, 2, 76, 0], [362, 85, 2, 81, 0], [364, 88, 4, 85, 1],
+  // Bar 23: Menacing chromatic descent A -> Ab -> G -> F# -> F -> E + drum roll!
+  [368, 81, 2, 76, 0], [370, 80, 2, 75, 0], [372, 79, 2, 74, 0],
+  [374, 78, 2, 73, 0], [376, 77, 2, 72, 0], [378, 76, 2, 71, 0],
 ];
 
 const CYB_LEAD_MAP = new Map();
-for (const [step, midi, dur, vib] of CYB_LEAD_EVENTS) {
-  CYB_LEAD_MAP.set(step, { midi, dur, vib });
+for (const [step, midi, dur, harm, vib] of CYB_LEAD_EVENTS) {
+  CYB_LEAD_MAP.set(step, { midi, dur, harm, vib });
 }
 
 const CHIP_ARP_ORDER = [0, 1, 2, 3, 2, 1, 0, 2, 1, 2, 3, 2, 1, 3, 2, 1];
@@ -1038,7 +1228,7 @@ export class SoundFX {
   }
 
   // =====================================================
-  // Track 4 Scheduler: Cyber 8-bit Speed Battle (16-Bar Chiptune)
+  // Track 4 Scheduler: Overdrive Chip (24-Bar Cyber-Villain 8-Bit Thrash)
   // =====================================================
   scheduleCyberChipStep(step, time, stepSec) {
     const ctx = this.ctx;
@@ -1052,69 +1242,117 @@ export class SoundFX {
 
     const isAnticipateHit = Boolean(baseHarmony.anticipateNext) && beatStep === 14;
     const wasAnticipatedOnDownbeat = Boolean(prevHarmony.anticipateNext) && beatStep === 0;
-    const harmony = isAnticipateHit ? nextHarmony : baseHarmony;
+    const harmony = isAnticipateHit
+      ? nextHarmony
+      : baseHarmony.split && beatStep >= 8
+        ? baseHarmony.split
+        : baseHarmony;
 
-    const isChorus = bar >= 8;
-    const isBreakBar = bar === 7 || bar === 15;
+    const isIntroSparse = bar < 2;
+    const isASection = bar >= 4 && bar < 12;
+    const isChorus = bar >= 12 && bar < 20;
+    const isBreakdown = bar >= 20;
+    const isBreakBar = bar === 3 || bar === 11 || bar === 23;
 
-    // 1. 25% Pulse Heroic Speed Lead
+    // 1. 25% Pulse Piercing Cyber-Villain Lead + 12.5% Power-5th Snarl Harmony
     const lead = CYB_LEAD_MAP.get(step);
     if (lead) {
       this.playNesPulse(
         time,
         midiToFreq(lead.midi),
-        stepSec * lead.dur * 0.9,
+        stepSec * lead.dur * 0.87,
         '25',
-        isChorus ? 0.25 : 0.22,
+        isChorus || isBreakdown ? 0.26 : 0.24,
         Boolean(lead.vib)
       );
+      if (lead.harm > 0) {
+        this.playNesPulse(
+          time,
+          midiToFreq(lead.harm),
+          stepSec * lead.dur * 0.82,
+          '12',
+          0.155,
+          false
+        );
+      }
     }
 
-    // 2. 12.5% Pulse Rapid 16th-Note Cyber Arpeggio Engine
-    if (!(isBreakBar && beatStep >= 12)) {
-      const arpMidi = harmony.tones[CHIP_ARP_ORDER[beatStep]] + (isChorus ? 12 : 0);
-      this.playNesPulse(time, midiToFreq(arpMidi), stepSec * 0.78, '12', isChorus ? 0.11 : 0.085, false);
+    // 2. 12.5% Pulse Rapid 16th-Note Dark Cyber Arpeggio Engine
+    if (bar !== 11 && !(isBreakBar && beatStep >= 12) && (!lead || lead.harm === 0)) {
+      const arpMidi = harmony.tones[CHIP_ARP_ORDER[beatStep]] + (isChorus || isBreakdown ? 12 : 0);
+      this.playNesPulse(time, midiToFreq(arpMidi), stepSec * 0.76, '12', isChorus ? 0.115 : 0.09, false);
     }
 
-    // 3. Driving Octave Triangle Bass
-    if (isAnticipateHit) {
-      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 3.0, 0.36);
+    // 3. Aggressive Octave + Tritone Triangle Bass
+    if (bar === 11) {
+      if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
+        this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 2.2, 0.38);
+      }
+    } else if (isAnticipateHit) {
+      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 3.1, 0.37);
     } else if (!wasAnticipatedOnDownbeat && beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
-      const oct = beatStep % 4 === 2 ? 24 : 12;
-      this.playNesTriangle(time, midiToFreq(harmony.root + oct), stepSec * 1.65, 0.34);
+      let bMidi = harmony.root + 12;
+      if (beatStep === 2 || beatStep === 10) bMidi = harmony.root + 24;
+      else if (beatStep === 6) bMidi = (isASection && bar % 2 === 0 ? harmony.tritone : harmony.fifth) + 12;
+      else if (beatStep === 12) bMidi = harmony.b7 + 12;
+      else if (beatStep === 14) bMidi = harmony.fifth + 12;
+      this.playNesTriangle(time, midiToFreq(bMidi), stepSec * 1.65, 0.36);
     }
 
-    // 4. Tight 162 BPM Double-Time Chiptune Drums
+    // 4. Relentless 166 BPM Thrash-Arcade Drums
     if (
-      (beatStep === 0 && (bar === 0 || bar === 4 || bar === 8 || bar === 12)) ||
-      (isAnticipateHit && (bar === 8 || bar === 10 || bar === 12))
+      (beatStep === 0 && (bar === 2 || bar === 4 || bar === 8 || bar === 12 || bar === 16 || bar === 20)) ||
+      (bar === 11 && (beatStep === 0 || beatStep === 4 || beatStep === 8)) ||
+      (isAnticipateHit && (bar === 12 || bar === 14 || bar === 16 || bar === 18))
     ) {
-      this.playNesHat(time, 0.16, 0.14);
+      this.playNesHat(time, 0.18, 0.15);
     }
-    const kick = isChorus
-      ? (!wasAnticipatedOnDownbeat && beatStep === 0) || beatStep === 2 || beatStep === 8 || beatStep === 10 || isAnticipateHit
-      : beatStep === 0 || beatStep === 6 || beatStep === 8 || beatStep === 10;
+    let kick = false;
+    if (bar === 11) {
+      kick = beatStep === 0 || beatStep === 4 || beatStep === 8;
+    } else if (isIntroSparse) {
+      kick = beatStep === 0 || beatStep === 2 || beatStep === 8 || beatStep === 10;
+    } else if (isASection) {
+      kick = beatStep === 0 || beatStep === 2 || beatStep === 6 || beatStep === 10;
+    } else {
+      kick =
+        (!wasAnticipatedOnDownbeat && beatStep === 0) ||
+        beatStep === 2 ||
+        beatStep === 8 ||
+        beatStep === 10 ||
+        isAnticipateHit;
+    }
     if (kick && !(isBreakBar && beatStep >= 12)) {
-      this.playNesKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.56 : 0.44);
+      this.playNesKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.6 : 0.48);
     }
-    if (beatStep === 4 || (beatStep === 12 && !isBreakBar)) {
-      this.playNesSnare(time, 0.36);
+    if (bar !== 11 && (beatStep === 4 || (beatStep === 12 && !isBreakBar))) {
+      this.playNesSnare(time, isIntroSparse ? 0.3 : 0.4);
     }
-    if (isBreakBar && beatStep >= 12) {
-      if (beatStep === 12) this.playNesTom(time, 290);
-      if (beatStep === 13) this.playNesTom(time, 220);
-      if (beatStep === 14) this.playNesSnare(time, 0.36);
-      if (beatStep === 15) this.playNesSnare(time, 0.42);
+    if (bar === 3 && beatStep >= 12) {
+      if (beatStep === 12 || beatStep === 13) this.playNesSnare(time, 0.38);
+      if (beatStep === 14) this.playNesTom(time, 235);
+      if (beatStep === 15) this.playNesSnare(time, 0.46);
+    } else if (bar === 11 && beatStep >= 12) {
+      if (beatStep === 12) this.playNesSnare(time, 0.42);
+      if (beatStep === 13) this.playNesTom(time, 300);
+      if (beatStep === 14) this.playNesTom(time, 210);
+      if (beatStep === 15) this.playNesSnare(time, 0.46);
+    } else if (bar === 23 && beatStep >= 12) {
+      if (beatStep === 12) this.playNesTom(time, 320);
+      if (beatStep === 13) this.playNesTom(time, 240);
+      if (beatStep === 14) this.playNesTom(time, 165);
+      if (beatStep === 15) this.playNesSnare(time, 0.48);
     }
     if (!isBreakBar || beatStep < 12) {
-      if (beatStep % 2 === 0) {
-        this.playNesHat(time, isChorus ? 0.1 : 0.075, isChorus ? 0.055 : 0.025);
+      if (beatStep % 2 === 0 && bar !== 11) {
+        const open = (isChorus || isBreakdown) && (beatStep === 2 || beatStep === 6 || beatStep === 10 || beatStep === 14);
+        this.playNesHat(time, open ? 0.115 : 0.085, open ? 0.065 : 0.025);
       }
     }
   }
 
   // =====================================================
-  // Track 1 Scheduler: Blue Bullet Homage (24-Bar 90s J-Rock)
+  // Track 1 Scheduler: Crimson Velocity (24-Bar Dark 90s Hard Rock)
   // =====================================================
   scheduleBlueBulletStep(step, time, stepSec) {
     const ctx = this.ctx;
@@ -1126,7 +1364,6 @@ export class SoundFX {
     const nextHarmony = BB_HARMONY[(bar + 1) % BB_HARMONY.length];
     const prevHarmony = BB_HARMONY[(bar - 1 + BB_HARMONY.length) % BB_HARMONY.length];
 
-    // Resolve active chord: split-bar chord on beat 3 (step 8+) OR "& of 4" anticipation (step 14+)!
     const isAnticipateHit = Boolean(baseHarmony.anticipateNext) && beatStep === 14;
     const wasAnticipatedOnDownbeat = Boolean(prevHarmony.anticipateNext) && beatStep === 0;
     const harmony = isAnticipateHit
@@ -1135,30 +1372,27 @@ export class SoundFX {
         ? baseHarmony.split
         : baseHarmony;
 
-    const isIntro = bar < 4;
     const isIntroSparse = bar < 2;
     const isVerse = bar >= 4 && bar < 8;
     const isPreChorus = bar >= 8 && bar < 12;
     const isChorus = bar >= 12 && bar < 20;
     const isSolo = bar >= 20;
     const isPreChorusLaunch = bar === 11;
-    const isBreakBar = bar === 3 || bar === 7 || bar === 11 || bar === 23;
+    const isBreakBar = bar === 3 || bar === 11 || bar === 23;
 
-    // 1. Signature Exotic Sitar-like Intro Riff
+    // 1. Razor-Sharp Exotic Phrygian-Tritone Intro Riff
     const sitar = BB_SITAR_MAP.get(step);
     if (sitar) {
-      this.playSitarPluck(time, midiToFreq(sitar.midi), stepSec * sitar.dur * 1.12, sitar.slide);
+      this.playSitarPluck(time, midiToFreq(sitar.midi), stepSec * sitar.dur * 1.05, sitar.slide);
     }
 
-    // 2. Tight Half-Step-Down Rock Rhythm Guitar (locked to groove & anticipations!)
+    // 2. Crunchy Half-Step-Down Heavy Rhythm Guitar
     if (isPreChorusLaunch) {
-      // Iconic 3-hit pre-chorus band KI-ME (steps 0, 4, 8) + total stop for drum fill!
       if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
-        this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 2.6, true);
+        this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 2.4, true);
       }
     } else if (isAnticipateHit) {
-      // Full band anticipates NEXT chord on "& of 4" and lets it ring across Beat 1!
-      this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 3.6, true);
+      this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 3.5, true);
     } else if (!wasAnticipatedOnDownbeat) {
       const gPattern = isIntroSparse
         ? BB_GUITAR_INTRO_SPARSE
@@ -1169,77 +1403,62 @@ export class SoundFX {
             : BB_GUITAR_CHORUS;
       const gHit = gPattern[beatStep];
       if (gHit > 0 && !(isBreakBar && beatStep >= 12)) {
-        const open = gHit === 2 && !isIntroSparse;
-        const dur = open ? stepSec * 1.85 : stepSec * 0.62;
+        const open = gHit === 2;
+        const dur = open ? stepSec * 1.8 : stepSec * 0.58;
         this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, dur, open);
       }
-      // Crisp hit on bar 3 beat 4 stop
-      if (bar === 3 && beatStep === 12) {
-        this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 1.4, true);
-      }
     }
 
-    // 3. Tight Picked 8th-Note Rock Bass (locks with kick + chord anticipations!)
+    // 3. Mean Picked Rock Bass with Tritone & Octave Bite!
     if (isPreChorusLaunch) {
       if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
-        this.playBass(time, midiToFreq(harmony.root), stepSec * 2.6, true);
+        this.playBass(time, midiToFreq(harmony.root), stepSec * 2.4, true);
       }
     } else if (isAnticipateHit) {
-      this.playBass(time, midiToFreq(harmony.root), stepSec * 3.4, true);
+      this.playBass(time, midiToFreq(harmony.root), stepSec * 3.3, true);
     } else if (!wasAnticipatedOnDownbeat && beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
-      if (!isIntroSparse || beatStep % 4 === 0 || beatStep === 14) {
-        let bassMidi = harmony.root;
-        if (beatStep === 14 && (isVerse || isPreChorus)) bassMidi = harmony.fifth;
-        else if (beatStep === 6 && (isChorus || isSolo)) bassMidi = harmony.root + 12;
-        const accent = beatStep === 0 || beatStep === 8 || beatStep === 14;
-        this.playBass(time, midiToFreq(bassMidi), stepSec * 1.75, accent);
-      }
+      let bassMidi = harmony.root;
+      if (beatStep === 2 || beatStep === 10) bassMidi = harmony.root + 12;
+      else if (beatStep === 6) bassMidi = isVerse && bar % 2 === 0 ? harmony.tritone : harmony.fifth;
+      else if (beatStep === 12) bassMidi = harmony.b7;
+      else if (beatStep === 14) bassMidi = harmony.fifth;
+      const accent = beatStep === 0 || beatStep === 8 || beatStep === 14;
+      this.playBass(time, midiToFreq(bassMidi), stepSec * 1.7, accent);
     }
 
-    // 4. Singing Overdriven Hard-Rock Lead Guitar (crisp, catchy phrasing!)
+    // 4. Aggressive Overdriven Hard-Rock Lead Guitar + Cutting 12.5% Snarl Harmony!
     const lead = BB_LEAD_MAP.get(step);
     if (lead) {
       this.playRockLeadGuitar(
         time,
         midiToFreq(lead.midi),
-        stepSec * lead.dur * 0.94,
+        stepSec * lead.dur * 0.9,
         lead.bend,
         Boolean(lead.vib),
         isChorus || isSolo
       );
+      if (lead.harm > 0) {
+        this.playNesPulse(time, midiToFreq(lead.harm), stepSec * lead.dur * 0.84, '12', 0.11, false);
+      }
     }
 
-    // 5. Subtle warm rock organ/string layer under Chorus & Solo
-    if ((isChorus || isSolo) && (isAnticipateHit || (beatStep === 0 && !wasAnticipatedOnDownbeat))) {
-      this.playStaccatoString(time, midiToFreq(harmony.tones[2] + 12), stepSec * 7.5, 0.075);
-    }
-
-    // 6. Tight, Driving 90s Hard-Rock Drums (ZERO awkward stumbling!)
-    // Crash Cymbals on major section hits & chorus anticipations
+    // 5. Aggressive 144 BPM Hard-Rock Thrash Drums
     if (
       (beatStep === 0 && (bar === 2 || bar === 4 || bar === 8 || bar === 12 || bar === 16 || bar === 20)) ||
       (isPreChorusLaunch && (beatStep === 0 || beatStep === 4 || beatStep === 8)) ||
       (isAnticipateHit && (bar === 12 || bar === 14 || bar === 16 || bar === 18))
     ) {
-      this.playCrash(time, bar === 12 || bar === 16 ? 0.3 : 0.21);
+      this.playCrash(time, bar === 12 || bar === 16 ? 0.3 : 0.22);
     }
 
-    // Kick Drum — clean driving pocket per section:
-    //   Intro sparse: 0, 8 (builds on bar 1)
-    //   Verse:        0, 6, 10 (spacious rock pocket so snare slaps hard!)
-    //   Pre-Chorus:   0, 6, 8, 10 (urgent build!) -> Bar 11 KI-ME: 0, 4, 8
-    //   Chorus/Solo:  0, 2, 8, 10 (iconic B'z driving "DUM-DUM TAK! DUM-DUM TAK!"!) + 14 on anticipations!
     let kick = false;
     if (isPreChorusLaunch) {
       kick = beatStep === 0 || beatStep === 4 || beatStep === 8;
     } else if (isIntroSparse) {
-      kick = beatStep === 0 || beatStep === 8 || (bar === 1 && beatStep === 6);
+      kick = beatStep === 0 || beatStep === 2 || beatStep === 8 || beatStep === 10;
     } else if (isVerse) {
-      kick = beatStep === 0 || beatStep === 6 || beatStep === 10 || (bar === 6 && beatStep === 8);
-    } else if (isPreChorus) {
-      kick = beatStep === 0 || beatStep === 6 || beatStep === 8 || beatStep === 10;
+      kick = beatStep === 0 || beatStep === 2 || beatStep === 6 || beatStep === 10;
     } else {
-      // Intro Full Band, Chorus, Guitar Solo: classic driving rock 2-beat push!
       kick =
         (!wasAnticipatedOnDownbeat && beatStep === 0) ||
         beatStep === 2 ||
@@ -1248,68 +1467,47 @@ export class SoundFX {
         isAnticipateHit;
     }
     if (kick && !(isBreakBar && beatStep >= 12)) {
-      this.playKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.72 : 0.56);
+      this.playKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.74 : 0.58);
     }
 
-    // Crisp Backbeat Snare on beats 2 & 4 (steps 4 & 12) + subtle pocket ghost notes
     if (!isPreChorusLaunch) {
       if (beatStep === 4 || (beatStep === 12 && !isBreakBar)) {
-        this.playSnare(time, isIntroSparse ? 0.25 : 0.42);
-      } else if (isVerse && (bar === 4 || bar === 6) && beatStep === 15) {
-        this.playSnare(time, 0.13); // Subtle drummer ghost note for real groove!
+        this.playSnare(time, isIntroSparse ? 0.32 : 0.44);
       }
     }
 
-    // Punchy Section Transition Fills
-    if (bar === 1 && beatStep >= 12) {
-      // Intro sparse -> Full band slam pickup!
-      if (beatStep === 12 || beatStep === 14) this.playSnare(time, 0.32);
-      if (beatStep === 15) this.playTom(time, 175);
-    } else if (bar === 3 && beatStep >= 13) {
-      if (beatStep === 13) this.playTom(time, 195);
-      if (beatStep === 14) this.playTom(time, 150);
-      if (beatStep === 15) this.playSnare(time, 0.42);
-    } else if (bar === 7 && beatStep >= 12) {
-      if (beatStep === 12) this.playSnare(time, 0.36);
-      if (beatStep === 13) this.playTom(time, 185);
-      if (beatStep === 14) this.playTom(time, 140);
-      if (beatStep === 15) this.playSnare(time, 0.44);
+    // Savage 16th-Note Rock Machine-Gun Fills
+    if (bar === 3 && beatStep >= 12) {
+      if (beatStep === 12 || beatStep === 13) this.playSnare(time, 0.4);
+      if (beatStep === 14) this.playTom(time, 185);
+      if (beatStep === 15) this.playSnare(time, 0.46);
     } else if (isPreChorusLaunch && beatStep >= 12) {
-      // Big Pre-Chorus -> Chorus launch fill!
       if (beatStep === 12) this.playSnare(time, 0.44);
       if (beatStep === 13) this.playTom(time, 210);
       if (beatStep === 14) this.playTom(time, 155);
       if (beatStep === 15) {
-        this.playSnare(time, 0.46);
+        this.playSnare(time, 0.48);
         this.playTom(time, 118);
       }
     } else if (bar === 15 && (beatStep === 14 || beatStep === 15)) {
-      // Crisp 2-hit snare pickup into Chorus Part 2!
-      this.playSnare(time, beatStep === 15 ? 0.44 : 0.34);
-    } else if (bar === 23 && beatStep >= 10) {
-      // Blistering descending tom turnaround back to Bar 0!
-      if (beatStep === 10 || beatStep === 11) this.playTom(time, 215);
-      if (beatStep === 12 || beatStep === 13) this.playTom(time, 165);
-      if (beatStep === 14) this.playTom(time, 120);
-      if (beatStep === 15) this.playSnare(time, 0.46);
+      this.playSnare(time, beatStep === 15 ? 0.46 : 0.36);
+    } else if (bar === 23 && beatStep >= 12) {
+      if (beatStep === 12) this.playTom(time, 220);
+      if (beatStep === 13) this.playTom(time, 170);
+      if (beatStep === 14) this.playTom(time, 125);
+      if (beatStep === 15) this.playSnare(time, 0.48);
     }
 
-    // Crisp Driving 8th-Note Hi-Hats (tight closed in verse, roaring open sizzle in chorus/solo!)
     if (!isBreakBar || beatStep < 12) {
       if (beatStep % 2 === 0 && !isPreChorusLaunch) {
-        const openHat = (isChorus || isSolo) || (isPreChorus && (beatStep === 6 || beatStep === 14));
-        const downbeatHat = beatStep % 4 === 0;
-        this.playHat(
-          time,
-          openHat ? (downbeatHat ? 0.13 : 0.105) : downbeatHat ? 0.095 : 0.065,
-          openHat ? 0.11 : 0.036
-        );
+        const openHat = isChorus || isSolo || (isPreChorus && (beatStep === 6 || beatStep === 14));
+        this.playHat(time, openHat ? 0.13 : 0.09, openHat ? 0.11 : 0.036);
       }
     }
   }
 
   // =====================================================
-  // Track 2 Scheduler: Symphonic Arena (16-Bar JRPG Boss Rock)
+  // Track 2 Scheduler: Colosseum Anthem (24-Bar Dark Neoclassical Boss Rock)
   // =====================================================
   scheduleSymphonicStep(step, time, stepSec) {
     const ctx = this.ctx;
@@ -1323,67 +1521,119 @@ export class SoundFX {
 
     const isAnticipateHit = Boolean(baseHarmony.anticipateNext) && beatStep === 14;
     const wasAnticipatedOnDownbeat = Boolean(prevHarmony.anticipateNext) && beatStep === 0;
-    const harmony = isAnticipateHit ? nextHarmony : baseHarmony;
+    const harmony = isAnticipateHit
+      ? nextHarmony
+      : baseHarmony.split && beatStep >= 8
+        ? baseHarmony.split
+        : baseHarmony;
 
-    const isChorus = bar >= 8;
-    const isBreakBar = bar === 7 || bar === 15;
+    const isIntroSparse = bar < 2;
+    const isASection = bar >= 4 && bar < 12;
+    const isChorus = bar >= 12 && bar < 20;
+    const isBreakdown = bar >= 20;
+    const isGothicStop = bar === 11;
+    const isBreakBar = bar === 3 || bar === 11 || bar === 23;
 
-    // 1. Rhythm Guitar
-    if (isAnticipateHit) {
+    // 1. Heavy Gothic Power Guitar
+    if (isGothicStop) {
+      if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
+        this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 2.3, true);
+      }
+    } else if (isAnticipateHit) {
       this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, stepSec * 3.4, true);
     } else if (!wasAnticipatedOnDownbeat) {
-      const gPat = isChorus ? BB_GUITAR_CHORUS : BB_GUITAR_VERSE;
+      const gPat = isIntroSparse ? BB_GUITAR_INTRO_SPARSE : isChorus || isBreakdown ? BB_GUITAR_CHORUS : BB_GUITAR_VERSE;
       if (gPat[beatStep] > 0 && !(isBreakBar && beatStep >= 12)) {
-        const dur = gPat[beatStep] === 2 ? stepSec * 1.9 : stepSec * 0.65;
+        const dur = gPat[beatStep] === 2 ? stepSec * 1.8 : stepSec * 0.6;
         this.playPowerGuitar(time, harmony.root + 12, harmony.fifth + 12, dur, gPat[beatStep] === 2);
       }
     }
 
-    // 2. Driving Bass
-    if (isAnticipateHit) {
+    // 2. Relentless Driving Bass with Tritone Bite
+    if (isGothicStop) {
+      if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
+        this.playBass(time, midiToFreq(harmony.root), stepSec * 2.3, true);
+      }
+    } else if (isAnticipateHit) {
       this.playBass(time, midiToFreq(harmony.root), stepSec * 3.2, true);
     } else if (!wasAnticipatedOnDownbeat && beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
-      const oct = beatStep === 6 || (beatStep === 14 && !isChorus) ? 12 : 0;
-      this.playBass(time, midiToFreq(harmony.root + oct), stepSec * 1.75, beatStep === 0 || beatStep === 8);
+      let bMidi = harmony.root;
+      if (beatStep === 2 || beatStep === 10) bMidi = harmony.root + 12;
+      else if (beatStep === 6) bMidi = isASection && bar % 2 === 0 ? harmony.tritone : harmony.fifth;
+      else if (beatStep === 14) bMidi = harmony.fifth;
+      this.playBass(time, midiToFreq(bMidi), stepSec * 1.7, beatStep === 0 || beatStep === 8);
     }
 
-    // 3. Staccato Symphonic Strings Ostinato
-    if (beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
+    // 3. Sharp 16th-Note Gothic Harpsichord / Staccato Strings Ostinato
+    if (!isGothicStop && !(isBreakBar && beatStep >= 12)) {
       const sTone = harmony.tones[STRING_OSTINATO[beatStep]];
-      this.playStaccatoString(time, midiToFreq(sTone + (isChorus ? 12 : 0)), stepSec * 1.15, isChorus ? 0.13 : 0.095);
+      if (beatStep % 2 === 0 || isChorus || isBreakdown) {
+        this.playStaccatoString(time, midiToFreq(sTone + (isChorus || isBreakdown ? 12 : 0)), stepSec * 0.95, isChorus ? 0.13 : 0.1);
+      }
     }
 
-    // 4. Heroic Arena Lead Melody
+    // 4. Piercing Neoclassical Boss Lead + Cutting 12.5% Gothic Harmony!
     const lead = SYM_LEAD_MAP.get(step);
     if (lead) {
-      this.playHeroicLead(time, midiToFreq(lead.midi), stepSec * lead.dur * 0.94, isChorus, Boolean(lead.accent));
+      this.playHeroicLead(
+        time,
+        midiToFreq(lead.midi),
+        stepSec * lead.dur * 0.9,
+        isChorus || isBreakdown,
+        Boolean(lead.accent)
+      );
+      if (lead.harm > 0) {
+        this.playNesPulse(time, midiToFreq(lead.harm), stepSec * lead.dur * 0.84, '12', 0.125, false);
+      }
     }
 
-    // 5. Tight JRPG Boss-Battle Rock Drums (clean 2-beat drive in chorus!)
+    // 5. Furious 156 BPM Power-Metal Drums!
     if (
-      (beatStep === 0 && (bar === 0 || bar === 4 || bar === 8 || bar === 12)) ||
-      (isAnticipateHit && (bar === 8 || bar === 10 || bar === 12))
+      (beatStep === 0 && (bar === 2 || bar === 4 || bar === 8 || bar === 12 || bar === 16 || bar === 20)) ||
+      (isGothicStop && (beatStep === 0 || beatStep === 4 || beatStep === 8)) ||
+      (isAnticipateHit && (bar === 12 || bar === 14 || bar === 16 || bar === 18))
     ) {
-      this.playCrash(time, bar === 8 ? 0.27 : 0.19);
+      this.playCrash(time, bar === 12 || bar === 16 ? 0.29 : 0.21);
     }
-    const kickHit = isChorus
-      ? (!wasAnticipatedOnDownbeat && beatStep === 0) || beatStep === 2 || beatStep === 8 || beatStep === 10 || isAnticipateHit
-      : beatStep === 0 || beatStep === 6 || beatStep === 8 || beatStep === 10;
+    let kickHit = false;
+    if (isGothicStop) {
+      kickHit = beatStep === 0 || beatStep === 4 || beatStep === 8;
+    } else if (isIntroSparse) {
+      kickHit = beatStep === 0 || beatStep === 2 || beatStep === 8 || beatStep === 10;
+    } else if (isASection) {
+      kickHit = beatStep === 0 || beatStep === 2 || beatStep === 6 || beatStep === 10;
+    } else {
+      kickHit =
+        (!wasAnticipatedOnDownbeat && beatStep === 0) ||
+        beatStep === 2 ||
+        beatStep === 8 ||
+        beatStep === 10 ||
+        isAnticipateHit;
+    }
     if (kickHit && !(isBreakBar && beatStep >= 12)) {
-      this.playKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.7 : 0.54);
+      this.playKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.72 : 0.56);
     }
-    if (beatStep === 4 || (beatStep === 12 && !isBreakBar)) {
-      this.playSnare(time, 0.4);
+    if (!isGothicStop && (beatStep === 4 || (beatStep === 12 && !isBreakBar))) {
+      this.playSnare(time, isIntroSparse ? 0.32 : 0.42);
     }
-    if (isBreakBar && beatStep >= 12) {
-      if (beatStep === 12) this.playTom(time, 200);
-      if (beatStep === 13) this.playTom(time, 160);
-      if (beatStep === 14) this.playSnare(time, 0.36);
-      if (beatStep === 15) this.playSnare(time, 0.44);
+    if (bar === 3 && beatStep >= 12) {
+      if (beatStep === 12 || beatStep === 13) this.playSnare(time, 0.38);
+      if (beatStep === 14) this.playTom(time, 195);
+      if (beatStep === 15) this.playSnare(time, 0.45);
+    } else if (isGothicStop && beatStep >= 12) {
+      if (beatStep === 12) this.playSnare(time, 0.44);
+      if (beatStep === 13) this.playTom(time, 215);
+      if (beatStep === 14) this.playTom(time, 160);
+      if (beatStep === 15) this.playSnare(time, 0.48);
+    } else if (bar === 23 && beatStep >= 12) {
+      if (beatStep === 12) this.playTom(time, 225);
+      if (beatStep === 13) this.playTom(time, 175);
+      if (beatStep === 14) this.playTom(time, 130);
+      if (beatStep === 15) this.playSnare(time, 0.48);
     }
     if (!isBreakBar || beatStep < 12) {
-      if (beatStep % 2 === 0) {
-        this.playHat(time, isChorus ? 0.11 : 0.085, isChorus ? 0.095 : 0.036);
+      if (beatStep % 2 === 0 && !isGothicStop) {
+        this.playHat(time, isChorus || isBreakdown ? 0.12 : 0.088, isChorus || isBreakdown ? 0.095 : 0.036);
       }
     }
   }

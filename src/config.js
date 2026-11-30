@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.10.1';
+export const APP_VERSION = 'v0.10.2';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
@@ -11,21 +11,21 @@ export const BGM_TRACKS = {
   },
   cyberChip: {
     id: 'cyberChip',
-    label: 'Overdrive Chip（高速8bitバトル・162 BPM）',
+    label: 'Overdrive Chip（悪役サイバー8bit・166 BPM）',
     shortLabel: '8bit高速',
-    defaultBpm: 162,
+    defaultBpm: 166,
   },
   blueBullet: {
     id: 'blueBullet',
-    label: 'Crimson Velocity（90sハードロック・138 BPM）',
+    label: 'Crimson Velocity（ダーク90sロック・144 BPM）',
     shortLabel: '90sロック',
-    defaultBpm: 138,
+    defaultBpm: 144,
   },
   symphonicArena: {
     id: 'symphonicArena',
-    label: 'Colosseum Anthem（シンフォニック・148 BPM）',
+    label: 'Colosseum Anthem（ダークゴシック・156 BPM）',
     shortLabel: 'アリーナ',
-    defaultBpm: 148,
+    defaultBpm: 156,
   },
 };
 
