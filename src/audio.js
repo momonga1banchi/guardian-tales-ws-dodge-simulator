@@ -8,6 +8,8 @@ const SILENT_WAV_DATA_URI =
 
 const BB_TOTAL_STEPS = 384; // 24 bars * 16th notes (Intro -> A -> B -> 8-bar Chorus -> Solo)
 const SYM_TOTAL_STEPS = 256; // 16 bars * 16th notes
+const NEK_TOTAL_STEPS = 384; // 24 bars * 16th notes (FC Nekketsu Mid-Boss Homage)
+const CYB_TOTAL_STEPS = 256; // 16 bars * 16th notes (Cyber 8-bit Speed Battle)
 
 // =====================================================
 // Track 1: "Blue Bullet Homage" (90s Japanese Hard Rock)
@@ -230,6 +232,200 @@ for (const [step, midi, dur, accent] of SYM_LEAD_PHRASES) {
 
 const STRING_OSTINATO = [0, 2, 1, 3, 2, 3, 1, 2, 0, 3, 2, 1, 3, 2, 1, 3];
 
+// =====================================================
+// Track 3: "Nekketsu FC Mid-Boss Homage" (1989 Famicom 2A03 Street-Brawl Rock)
+// Key: G Major / Mixolydian Street-Rock Blues | Default BPM: 170 | 24 Bars
+// Authentic NES 2A03 channels:
+//   - Pulse 1 (25% duty): Biting, syncopated punk-rock street-brawl lead
+//   - Pulse 2 (12.5%/50% duty): Parallel 3rd/6th rock harmony, stabs & fast arpeggios
+//   - Triangle: Slapping octave-bouncing Technos-style rock bassline
+//   - Noise + Triangle-drop: Crisp 8-bit snare, tight hi-hats & tom fills!
+// =====================================================
+const NEK_HARMONY = [
+  // Bars 0..3: Iconic Famicom Street-Brawl Intro (G | F -> D | G | C -> D break!)
+  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 0: G
+  { root: 41, fifth: 48, b7: 51, tones: [53, 57, 60, 65], split: { root: 38, fifth: 45, b7: 48, tones: [50, 54, 57, 62] } }, // 1: F -> D
+  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 2: G (full band!)
+  { root: 48, fifth: 55, b7: 58, tones: [60, 64, 67, 72], split: { root: 50, fifth: 57, b7: 60, tones: [50, 54, 57, 62] } }, // 3: C -> D break
+
+  // Bars 4..11: Infectious Bouncy Kunio-kun A-Section (G | F | C | D | G | F | C -> D | G)
+  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 4: G
+  { root: 41, fifth: 48, b7: 51, tones: [53, 57, 60, 65] }, // 5: F (Mixolydian bVII crunch!)
+  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67] }, // 6: C
+  { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66] }, // 7: D
+  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 8: G
+  { root: 41, fifth: 48, b7: 51, tones: [53, 57, 60, 65] }, // 9: F
+  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67], split: { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66] } }, // 10: C -> D
+  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 11: G (KI-ME punch!)
+
+  // Bars 12..19: High-Tension Street-Boss B-Section (Em | C | D | G/D | C | D | B7 | Em -> D)
+  { root: 40, fifth: 47, b7: 50, tones: [52, 55, 59, 64], anticipateNext: true }, // 12: Em
+  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67], anticipateNext: true }, // 13: C
+  { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66], anticipateNext: true }, // 14: D
+  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67], split: { root: 42, fifth: 50, b7: 54, tones: [54, 57, 62, 66] } }, // 15: G -> D/F#
+  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67], anticipateNext: true }, // 16: C
+  { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66], anticipateNext: true }, // 17: D
+  { root: 47, fifth: 54, b7: 57, tones: [54, 59, 63, 66], anticipateNext: true }, // 18: B7 (D# electric tension!)
+  { root: 40, fifth: 47, b7: 50, tones: [52, 55, 59, 64], split: { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66] } }, // 19: Em -> D
+
+  // Bars 20..23: Blazing 16th-Note Famicom Bridge & Drum-Roll Turnaround (C | D | F | D7)
+  { root: 48, fifth: 55, b7: 58, tones: [60, 64, 67, 72] }, // 20: C
+  { root: 50, fifth: 57, b7: 60, tones: [62, 66, 69, 74] }, // 21: D
+  { root: 41, fifth: 48, b7: 51, tones: [65, 69, 72, 77] }, // 22: F (street-punk bVII!)
+  { root: 50, fifth: 57, b7: 60, tones: [62, 66, 69, 72] }, // 23: D7 break -> loop!
+];
+
+// [step, leadMidi, durSteps, harmMidi(0=none), vib(0/1)]
+const NEK_EVENTS = [
+  // Bars 0..3: Punchy street-brawl intro riff
+  [0, 79, 2, 0, 0], [2, 77, 2, 0, 0], [4, 74, 2, 0, 0], [6, 79, 2, 0, 0],
+  [10, 74, 2, 0, 0], [12, 77, 2, 0, 0], [14, 79, 2, 0, 0],
+  [16, 81, 2, 0, 0], [18, 79, 2, 0, 0], [20, 77, 2, 0, 0], [22, 74, 2, 0, 0],
+  [24, 72, 2, 0, 0], [26, 74, 2, 0, 0], [28, 77, 2, 0, 0], [30, 78, 2, 0, 0],
+  // Bar 2 (Full band slam + 3rd/6th harmony!)
+  [32, 79, 3, 74, 0], [35, 79, 1, 74, 0], [36, 83, 2, 79, 0], [38, 81, 2, 77, 0],
+  [40, 79, 2, 74, 0], [42, 77, 2, 72, 0], [44, 74, 4, 71, 1],
+  // Bar 3 (C -> D KI-ME break!)
+  [48, 76, 2, 72, 0], [50, 79, 2, 76, 0], [52, 81, 4, 76, 0],
+  [56, 78, 2, 74, 0], [58, 81, 2, 78, 0],
+
+  // Bars 4..11: Bouncy Kunio-kun A-Section (crisp staccato rock bounce!)
+  // Bar 4 (G)
+  [64, 83, 2, 79, 0], [66, 79, 2, 74, 0], [68, 74, 2, 71, 0], [70, 83, 4, 79, 1],
+  [74, 81, 2, 76, 0], [76, 79, 2, 74, 0], [78, 81, 2, 76, 0],
+  // Bar 5 (F)
+  [80, 81, 2, 77, 0], [82, 77, 2, 72, 0], [84, 72, 2, 69, 0], [86, 81, 4, 77, 1],
+  [90, 79, 2, 76, 0], [92, 77, 2, 72, 0], [94, 76, 2, 72, 0],
+  // Bar 6 (C)
+  [96, 79, 2, 76, 0], [98, 76, 2, 72, 0], [100, 72, 2, 67, 0], [102, 79, 4, 76, 1],
+  [106, 77, 2, 72, 0], [108, 76, 2, 72, 0], [110, 79, 2, 76, 0],
+  // Bar 7 (D)
+  [112, 78, 4, 74, 1], [116, 74, 2, 69, 0], [118, 81, 4, 78, 1],
+  [122, 79, 2, 74, 0], [124, 78, 2, 74, 0], [126, 81, 2, 78, 0],
+  // Bar 8 (G — climbs higher!)
+  [128, 83, 2, 79, 0], [130, 79, 2, 74, 0], [132, 74, 2, 71, 0], [134, 86, 4, 83, 1],
+  [138, 84, 2, 79, 0], [140, 83, 2, 79, 0], [142, 81, 2, 76, 0],
+  // Bar 9 (F)
+  [144, 84, 2, 81, 0], [146, 81, 2, 77, 0], [148, 77, 2, 72, 0], [150, 84, 4, 81, 1],
+  [154, 83, 2, 79, 0], [156, 81, 2, 77, 0], [158, 79, 2, 76, 0],
+  // Bar 10 (C -> D climb!)
+  [160, 79, 2, 76, 0], [162, 81, 2, 76, 0], [164, 84, 4, 79, 1],
+  [168, 81, 2, 78, 0], [170, 83, 2, 78, 0], [172, 86, 4, 81, 1],
+  // Bar 11 (G — KI-ME punch!)
+  [176, 83, 4, 79, 1], [180, 79, 2, 74, 0], [182, 83, 2, 79, 0], [184, 79, 4, 74, 0],
+
+  // Bars 12..19: Soaring Street-Boss B-Section (parallel Famicom 3rd/6th harmony!)
+  // Bar 12 (Em -> anticipates C)
+  [192, 76, 2, 71, 0], [194, 79, 2, 76, 0], [196, 83, 4, 79, 1],
+  [200, 81, 2, 76, 0], [202, 79, 2, 76, 0], [204, 78, 2, 74, 0], [206, 79, 4, 76, 1],
+  // Bar 13 (C -> anticipates D)
+  [210, 76, 2, 72, 0], [212, 79, 2, 76, 0], [214, 84, 4, 79, 1],
+  [218, 83, 2, 79, 0], [220, 81, 2, 76, 0], [222, 81, 4, 78, 1],
+  // Bar 14 (D -> anticipates G)
+  [226, 78, 2, 74, 0], [228, 81, 2, 78, 0], [230, 86, 4, 81, 1],
+  [234, 84, 2, 79, 0], [236, 83, 2, 79, 0], [238, 83, 4, 79, 1],
+  // Bar 15 (G -> D/F#)
+  [242, 81, 2, 76, 0], [244, 79, 4, 74, 1], [248, 78, 4, 74, 1],
+  [252, 74, 2, 69, 0], [254, 76, 2, 71, 0],
+  // Bar 16 (C -> anticipates D)
+  [256, 79, 4, 76, 1], [260, 76, 2, 72, 0], [262, 79, 2, 76, 0],
+  [264, 84, 4, 79, 1], [268, 83, 2, 79, 0], [270, 81, 4, 78, 1],
+  // Bar 17 (D -> anticipates B7)
+  [274, 78, 2, 74, 0], [276, 81, 2, 78, 0], [278, 86, 4, 81, 1],
+  [282, 84, 2, 79, 0], [284, 83, 2, 79, 0], [286, 83, 4, 78, 1],
+  // Bar 18 (B7 — D#6 electric Famicom tension -> E6!)
+  [290, 81, 2, 78, 0], [292, 83, 2, 78, 0], [294, 87, 4, 83, 1],
+  [298, 83, 2, 78, 0], [300, 87, 2, 83, 0], [302, 88, 6, 83, 1],
+  // Bar 19 (Em -> D)
+  [308, 86, 2, 83, 0], [310, 83, 2, 79, 0], [312, 81, 2, 78, 0],
+  [314, 79, 2, 74, 0], [316, 78, 4, 74, 1],
+
+  // Bars 20..23: Blazing 16th-Note Famicom Bridge & Turnaround!
+  [320, 79, 1, 0, 0], [321, 81, 1, 0, 0], [322, 83, 1, 0, 0], [323, 84, 1, 0, 0],
+  [324, 79, 2, 0, 0], [326, 76, 2, 0, 0], [328, 79, 2, 0, 0], [330, 84, 2, 0, 0], [332, 88, 4, 0, 1],
+  [336, 81, 1, 0, 0], [337, 83, 1, 0, 0], [338, 84, 1, 0, 0], [339, 86, 1, 0, 0],
+  [340, 81, 2, 0, 0], [342, 78, 2, 0, 0], [344, 81, 2, 0, 0], [346, 86, 2, 0, 0], [348, 90, 4, 0, 1],
+  [352, 89, 2, 0, 0], [354, 88, 2, 0, 0], [356, 86, 2, 0, 0], [358, 84, 2, 0, 0],
+  [360, 81, 2, 0, 0], [362, 84, 2, 0, 0], [364, 89, 4, 0, 1],
+  [368, 86, 2, 81, 0], [370, 84, 2, 79, 0], [372, 83, 2, 78, 0], [374, 81, 2, 76, 0], [376, 78, 4, 74, 0],
+];
+
+const NEK_EVENT_MAP = new Map();
+for (const [step, midi, dur, harm, vib] of NEK_EVENTS) {
+  NEK_EVENT_MAP.set(step, { midi, dur, harm, vib });
+}
+
+// =====================================================
+// Track 4: "Cyber 8-bit Speed Battle" (Retro Arcade / Mega Man X Chiptune)
+// Key: D Minor | Default BPM: 162 | 16 Bars
+// =====================================================
+const CYB_HARMONY = [
+  // Bars 0..7: Relentless Cyber Boss A-Section (Dm | Bb | C | Am | Dm | Bb | Gm | A7)
+  { root: 38, fifth: 45, tones: [50, 53, 57, 62] }, // 0: Dm
+  { root: 34, fifth: 41, tones: [46, 50, 53, 58] }, // 1: Bb
+  { root: 36, fifth: 43, tones: [48, 52, 55, 60] }, // 2: C
+  { root: 33, fifth: 40, tones: [45, 48, 52, 57] }, // 3: Am
+  { root: 38, fifth: 45, tones: [50, 53, 57, 62] }, // 4: Dm
+  { root: 34, fifth: 41, tones: [46, 50, 53, 58] }, // 5: Bb
+  { root: 43, fifth: 50, tones: [55, 58, 62, 67] }, // 6: Gm
+  { root: 45, fifth: 52, tones: [57, 61, 64, 67] }, // 7: A7
+
+  // Bars 8..15: Soaring Arcade Boss Chorus (Bb | C | Dm | F | Gm | A7 | Dm | A7)
+  { root: 34, fifth: 41, tones: [46, 50, 53, 58], anticipateNext: true }, // 8: Bb
+  { root: 36, fifth: 43, tones: [48, 52, 55, 60], anticipateNext: true }, // 9: C
+  { root: 38, fifth: 45, tones: [50, 53, 57, 62], anticipateNext: true }, // 10: Dm
+  { root: 41, fifth: 48, tones: [53, 57, 60, 65] }, // 11: F
+  { root: 43, fifth: 50, tones: [55, 58, 62, 67], anticipateNext: true }, // 12: Gm
+  { root: 45, fifth: 52, tones: [57, 61, 64, 67], anticipateNext: true }, // 13: A7
+  { root: 38, fifth: 45, tones: [50, 53, 57, 62] }, // 14: Dm
+  { root: 45, fifth: 52, tones: [57, 61, 64, 69] }, // 15: A7 turnaround
+];
+
+// [step, midi, dur, vib]
+const CYB_LEAD_EVENTS = [
+  // Bars 0..3: Razor-sharp chiptune laser lead!
+  [0, 74, 2, 0], [2, 77, 2, 0], [4, 81, 4, 1], [8, 79, 2, 0], [10, 77, 2, 0], [12, 76, 2, 0], [14, 74, 2, 0],
+  [16, 77, 4, 1], [20, 74, 2, 0], [22, 70, 2, 0], [24, 74, 4, 1], [30, 76, 2, 0],
+  [32, 79, 2, 0], [34, 77, 2, 0], [36, 76, 4, 1], [40, 72, 2, 0], [42, 76, 2, 0], [44, 79, 4, 0],
+  [48, 81, 4, 1], [52, 79, 2, 0], [54, 76, 2, 0], [56, 72, 4, 1], [62, 74, 2, 0],
+
+  // Bars 4..7: Climbs into A7 harmonic-minor launch!
+  [64, 74, 2, 0], [66, 77, 2, 0], [68, 81, 2, 0], [70, 86, 4, 1], [74, 84, 2, 0], [76, 81, 2, 0], [78, 79, 2, 0],
+  [80, 77, 4, 1], [84, 79, 2, 0], [86, 81, 2, 0], [88, 82, 4, 1], [94, 81, 2, 0],
+  [96, 79, 2, 0], [98, 82, 2, 0], [100, 86, 4, 1], [104, 84, 2, 0], [106, 82, 2, 0], [108, 81, 2, 0], [110, 79, 2, 0],
+  [112, 81, 4, 1], [116, 85, 4, 1], [120, 88, 4, 1],
+
+  // Bars 8..11: High-voltage Arcade Chorus!
+  [128, 86, 4, 1], [132, 84, 2, 0], [134, 82, 2, 0], [136, 81, 2, 0], [138, 82, 2, 0], [140, 86, 2, 0], [142, 84, 4, 1],
+  [146, 82, 2, 0], [148, 81, 4, 1], [152, 79, 2, 0], [154, 81, 2, 0], [156, 84, 2, 0], [158, 86, 4, 1],
+  [162, 84, 2, 0], [164, 81, 4, 1], [168, 86, 2, 0], [170, 88, 2, 0], [172, 89, 2, 0], [174, 88, 4, 1],
+  [178, 86, 2, 0], [180, 84, 4, 1], [184, 81, 4, 1], [188, 79, 2, 0], [190, 81, 2, 0],
+
+  // Bars 12..15: Final-Boss Peak & Shred Loop!
+  [192, 82, 4, 1], [196, 84, 2, 0], [198, 86, 2, 0], [200, 89, 4, 1], [204, 88, 2, 0], [206, 85, 4, 1],
+  [210, 81, 2, 0], [212, 85, 4, 1], [216, 88, 2, 0], [218, 89, 2, 0], [220, 91, 2, 0], [222, 93, 6, 1],
+  [228, 89, 2, 0], [230, 86, 2, 0], [232, 81, 4, 1], [236, 77, 4, 0],
+  [240, 81, 2, 0], [242, 85, 2, 0], [244, 88, 4, 1], [248, 85, 2, 0], [250, 81, 2, 0], [252, 79, 2, 0], [254, 76, 2, 0],
+];
+
+const CYB_LEAD_MAP = new Map();
+for (const [step, midi, dur, vib] of CYB_LEAD_EVENTS) {
+  CYB_LEAD_MAP.set(step, { midi, dur, vib });
+}
+
+const CHIP_ARP_ORDER = [0, 1, 2, 3, 2, 1, 0, 2, 1, 2, 3, 2, 1, 3, 2, 1];
+
+function createPulseWave(ctx, duty = 0.25, harmonics = 32) {
+  if (!ctx || typeof ctx.createPeriodicWave !== 'function') return null;
+  const real = new Float32Array(harmonics + 1);
+  const imag = new Float32Array(harmonics + 1);
+  for (let n = 1; n <= harmonics; n++) {
+    real[n] = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * duty);
+    imag[n] = 0;
+  }
+  return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+}
+
 function createDistortionCurve(amount = 42) {
   const n = 512;
   const curve = new Float32Array(n);
@@ -250,15 +446,17 @@ export class SoundFX {
 
     // BGM state
     this.bgmEnabled = true;
-    this.bgmTrack = 'blueBullet'; // 'blueBullet' | 'symphonicArena'
+    this.bgmTrack = 'nekketsuBoss'; // 'nekketsuBoss' | 'cyberChip' | 'blueBullet' | 'symphonicArena'
     this.bgmVolume = 0.55;
-    this.bgmBpm = 138;
+    this.bgmBpm = 170;
     this.bgmDucking = false;
     this.bgmMasterGain = null;
     this.bgmReverbSend = null;
     this.bgmDelaySend = null;
     this.guitarBus = null;
     this.leadGuitarBus = null;
+    this.pulse25Wave = null;
+    this.pulse12Wave = null;
     this.masterCompressor = null;
     this.noiseBuffer = null;
     this.bgmTimerId = null;
@@ -349,6 +547,10 @@ export class SoundFX {
       this.bgmMasterGain = this.ctx.createGain();
       this.bgmMasterGain.gain.value = this.getEffectiveBgmGain();
       this.bgmMasterGain.connect(this.masterCompressor);
+
+      // Authentic Famicom / NES 2A03 duty-cycle pulse waveforms (25% & 12.5%)
+      this.pulse25Wave = createPulseWave(this.ctx, 0.25, 32);
+      this.pulse12Wave = createPulseWave(this.ctx, 0.125, 32);
 
       // Stereo rock hall reverb send
       if (typeof this.ctx.createConvolver === 'function') {
@@ -557,7 +759,12 @@ export class SoundFX {
   }
 
   setBgmTrack(trackId) {
-    if (trackId === 'blueBullet' || trackId === 'symphonicArena') {
+    if (
+      trackId === 'nekketsuBoss' ||
+      trackId === 'cyberChip' ||
+      trackId === 'blueBullet' ||
+      trackId === 'symphonicArena'
+    ) {
       if (this.bgmTrack !== trackId) {
         this.bgmTrack = trackId;
         this.bgmCurrentStep = 0; // Start fresh from bar 0 when switching tracks
@@ -587,11 +794,14 @@ export class SoundFX {
   }
 
   setBgmBpm(bpm) {
-    this.bgmBpm = Math.max(90, Math.min(220, Math.round(Number(bpm) || 138)));
+    this.bgmBpm = Math.max(90, Math.min(220, Math.round(Number(bpm) || 170)));
   }
 
   getTrackTotalSteps() {
-    return this.bgmTrack === 'symphonicArena' ? SYM_TOTAL_STEPS : BB_TOTAL_STEPS;
+    if (this.bgmTrack === 'nekketsuBoss') return NEK_TOTAL_STEPS;
+    if (this.bgmTrack === 'cyberChip') return CYB_TOTAL_STEPS;
+    if (this.bgmTrack === 'symphonicArena') return SYM_TOTAL_STEPS;
+    return BB_TOTAL_STEPS;
   }
 
   setBgmDucking(duck) {
@@ -640,10 +850,233 @@ export class SoundFX {
   }
 
   scheduleBgmStep(step, time, stepSec = this.getStepSec()) {
-    if (this.bgmTrack === 'symphonicArena') {
+    if (this.bgmTrack === 'nekketsuBoss') {
+      this.scheduleNekketsuStep(step, time, stepSec);
+    } else if (this.bgmTrack === 'cyberChip') {
+      this.scheduleCyberChipStep(step, time, stepSec);
+    } else if (this.bgmTrack === 'symphonicArena') {
       this.scheduleSymphonicStep(step, time, stepSec);
     } else {
       this.scheduleBlueBulletStep(step, time, stepSec);
+    }
+  }
+
+  // =====================================================
+  // Track 3 Scheduler: Nekketsu FC Mid-Boss Homage (24-Bar 2A03 Rock)
+  // =====================================================
+  scheduleNekketsuStep(step, time, stepSec) {
+    const ctx = this.ctx;
+    if (!ctx || !this.bgmMasterGain) return;
+
+    const bar = Math.floor(step / 16);
+    const beatStep = step % 16;
+    const baseHarmony = NEK_HARMONY[bar];
+    const nextHarmony = NEK_HARMONY[(bar + 1) % NEK_HARMONY.length];
+    const prevHarmony = NEK_HARMONY[(bar - 1 + NEK_HARMONY.length) % NEK_HARMONY.length];
+
+    const isAnticipateHit = Boolean(baseHarmony.anticipateNext) && beatStep === 14;
+    const wasAnticipatedOnDownbeat = Boolean(prevHarmony.anticipateNext) && beatStep === 0;
+    const harmony = isAnticipateHit
+      ? nextHarmony
+      : baseHarmony.split && beatStep >= 8
+        ? baseHarmony.split
+        : baseHarmony;
+
+    const isIntroSparse = bar < 2;
+    const isIntro = bar < 4;
+    const isASection = bar >= 4 && bar < 12;
+    const isBSection = bar >= 12 && bar < 20;
+    const isSoloBridge = bar >= 20;
+    const isBreakBar = bar === 3 || bar === 11 || bar === 23;
+
+    // 1. NES Pulse 1 (25% Duty): Crisp, bouncy street-brawl lead melody
+    const ev = NEK_EVENT_MAP.get(step);
+    if (ev) {
+      this.playNesPulse(
+        time,
+        midiToFreq(ev.midi),
+        stepSec * ev.dur * 0.88,
+        '25',
+        isBSection || isSoloBridge ? 0.25 : 0.23,
+        Boolean(ev.vib)
+      );
+      // 2a. NES Pulse 2 (50% / 12.5% Duty): Classic Technos parallel 3rd/6th rock harmony!
+      if (ev.harm > 0) {
+        this.playNesPulse(
+          time,
+          midiToFreq(ev.harm),
+          stepSec * ev.dur * 0.84,
+          isBSection ? '25' : '50',
+          0.145,
+          false
+        );
+      }
+    }
+
+    // 2b. NES Pulse 2 (12.5% Duty): Rapid Famicom chord arpeggio during Bridge Solo (bars 20..22)
+    //     or punchy off-beat stabs during intro/A-section!
+    if (isSoloBridge && bar < 23) {
+      const arpNote = harmony.tones[CHIP_ARP_ORDER[beatStep]];
+      this.playNesPulse(time, midiToFreq(arpNote), stepSec * 0.85, '12', 0.12, false);
+    } else if (!isIntroSparse && (!ev || ev.harm === 0) && !(isBreakBar && beatStep >= 12)) {
+      if (isAnticipateHit || (!wasAnticipatedOnDownbeat && (beatStep === 2 || beatStep === 6 || beatStep === 10 || beatStep === 14))) {
+        const stabMidi = harmony.tones[beatStep % 4 === 2 ? 1 : 2];
+        this.playNesPulse(time, midiToFreq(stabMidi), stepSec * 0.65, '12', 0.085, false);
+      }
+    }
+
+    // 3. NES Triangle Channel: Iconic slapping, octave-bouncing Kunio-kun bassline!
+    if (isAnticipateHit) {
+      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 3.1, 0.36);
+    } else if (!wasAnticipatedOnDownbeat && beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
+      if (!isIntroSparse || beatStep !== 8) {
+        let bMidi = harmony.root + 12; // Classic NES Triangle sits punchily around octave 3!
+        if (beatStep === 2 || beatStep === 10) {
+          bMidi = harmony.root + 24; // Octave slap bounce!
+        } else if (beatStep === 6) {
+          bMidi = harmony.fifth + 12;
+        } else if (beatStep === 12 && isASection) {
+          bMidi = harmony.b7 + 12; // Mixolydian rock walking b7!
+        } else if (beatStep === 14) {
+          bMidi = harmony.fifth + 12;
+        }
+        const durMult = beatStep % 4 === 2 ? 1.45 : 1.75;
+        this.playNesTriangle(time, midiToFreq(bMidi), stepSec * durMult, 0.34);
+      }
+    } else if (bar === 11 && beatStep === 8) {
+      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 2.2, 0.36);
+    }
+
+    // 4. Authentic 1989 Famicom 2A03 Percussion (Noise + Triangle-drop Kick/Toms!)
+    if (
+      (beatStep === 0 && (bar === 2 || bar === 4 || bar === 8 || bar === 12 || bar === 16 || bar === 20)) ||
+      (isAnticipateHit && (bar === 12 || bar === 14 || bar === 16 || bar === 18))
+    ) {
+      this.playNesHat(time, 0.16, 0.14); // Crisp 8-bit crash burst
+    }
+
+    // Tight, relentless 170 BPM street-brawl beat!
+    let kick = false;
+    if (isIntroSparse) {
+      kick = beatStep === 0 || beatStep === 6 || beatStep === 10;
+    } else if (isASection) {
+      kick = beatStep === 0 || beatStep === 6 || beatStep === 10 || (beatStep === 2 && bar % 2 === 1);
+    } else {
+      // B-Section & Solo Bridge: blazing 2-beat battle drive!
+      kick =
+        (!wasAnticipatedOnDownbeat && beatStep === 0) ||
+        beatStep === 2 ||
+        beatStep === 8 ||
+        beatStep === 10 ||
+        isAnticipateHit;
+    }
+    if (kick && !(isBreakBar && beatStep >= 10)) {
+      this.playNesKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.56 : 0.44);
+    }
+
+    // Snappy Famicom Noise Snare on 2 & 4
+    if (beatStep === 4 || (beatStep === 12 && !isBreakBar)) {
+      this.playNesSnare(time, isIntroSparse ? 0.24 : 0.36);
+    }
+
+    // Classic Kunio-kun Famicom Drum Fills & Stops
+    if (bar === 3 && beatStep >= 12) {
+      if (beatStep === 12 || beatStep === 14) this.playNesSnare(time, 0.36);
+      if (beatStep === 15) this.playNesSnare(time, 0.42);
+    } else if (bar === 11 && beatStep >= 12) {
+      if (beatStep === 12) this.playNesSnare(time, 0.38);
+      if (beatStep === 13) this.playNesTom(time, 290);
+      if (beatStep === 14) this.playNesTom(time, 210);
+      if (beatStep === 15) this.playNesSnare(time, 0.42);
+    } else if (bar === 23 && beatStep >= 10) {
+      if (beatStep === 10 || beatStep === 11) this.playNesTom(time, 310);
+      if (beatStep === 12 || beatStep === 13) this.playNesTom(time, 230);
+      if (beatStep === 14) this.playNesTom(time, 165);
+      if (beatStep === 15) this.playNesSnare(time, 0.44);
+    }
+
+    // Crisp 8th-note NES Noise Hi-Hats (with 16th energy on B-section!)
+    if (!isBreakBar || beatStep < 12) {
+      if (beatStep % 2 === 0) {
+        const open = (isBSection || isSoloBridge) && (beatStep === 2 || beatStep === 6 || beatStep === 10 || beatStep === 14);
+        this.playNesHat(time, open ? 0.11 : 0.08, open ? 0.065 : 0.025);
+      }
+    }
+  }
+
+  // =====================================================
+  // Track 4 Scheduler: Cyber 8-bit Speed Battle (16-Bar Chiptune)
+  // =====================================================
+  scheduleCyberChipStep(step, time, stepSec) {
+    const ctx = this.ctx;
+    if (!ctx || !this.bgmMasterGain) return;
+
+    const bar = Math.floor(step / 16);
+    const beatStep = step % 16;
+    const baseHarmony = CYB_HARMONY[bar];
+    const nextHarmony = CYB_HARMONY[(bar + 1) % CYB_HARMONY.length];
+    const prevHarmony = CYB_HARMONY[(bar - 1 + CYB_HARMONY.length) % CYB_HARMONY.length];
+
+    const isAnticipateHit = Boolean(baseHarmony.anticipateNext) && beatStep === 14;
+    const wasAnticipatedOnDownbeat = Boolean(prevHarmony.anticipateNext) && beatStep === 0;
+    const harmony = isAnticipateHit ? nextHarmony : baseHarmony;
+
+    const isChorus = bar >= 8;
+    const isBreakBar = bar === 7 || bar === 15;
+
+    // 1. 25% Pulse Heroic Speed Lead
+    const lead = CYB_LEAD_MAP.get(step);
+    if (lead) {
+      this.playNesPulse(
+        time,
+        midiToFreq(lead.midi),
+        stepSec * lead.dur * 0.9,
+        '25',
+        isChorus ? 0.25 : 0.22,
+        Boolean(lead.vib)
+      );
+    }
+
+    // 2. 12.5% Pulse Rapid 16th-Note Cyber Arpeggio Engine
+    if (!(isBreakBar && beatStep >= 12)) {
+      const arpMidi = harmony.tones[CHIP_ARP_ORDER[beatStep]] + (isChorus ? 12 : 0);
+      this.playNesPulse(time, midiToFreq(arpMidi), stepSec * 0.78, '12', isChorus ? 0.11 : 0.085, false);
+    }
+
+    // 3. Driving Octave Triangle Bass
+    if (isAnticipateHit) {
+      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 3.0, 0.36);
+    } else if (!wasAnticipatedOnDownbeat && beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
+      const oct = beatStep % 4 === 2 ? 24 : 12;
+      this.playNesTriangle(time, midiToFreq(harmony.root + oct), stepSec * 1.65, 0.34);
+    }
+
+    // 4. Tight 162 BPM Double-Time Chiptune Drums
+    if (
+      (beatStep === 0 && (bar === 0 || bar === 4 || bar === 8 || bar === 12)) ||
+      (isAnticipateHit && (bar === 8 || bar === 10 || bar === 12))
+    ) {
+      this.playNesHat(time, 0.16, 0.14);
+    }
+    const kick = isChorus
+      ? (!wasAnticipatedOnDownbeat && beatStep === 0) || beatStep === 2 || beatStep === 8 || beatStep === 10 || isAnticipateHit
+      : beatStep === 0 || beatStep === 6 || beatStep === 8 || beatStep === 10;
+    if (kick && !(isBreakBar && beatStep >= 12)) {
+      this.playNesKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.56 : 0.44);
+    }
+    if (beatStep === 4 || (beatStep === 12 && !isBreakBar)) {
+      this.playNesSnare(time, 0.36);
+    }
+    if (isBreakBar && beatStep >= 12) {
+      if (beatStep === 12) this.playNesTom(time, 290);
+      if (beatStep === 13) this.playNesTom(time, 220);
+      if (beatStep === 14) this.playNesSnare(time, 0.36);
+      if (beatStep === 15) this.playNesSnare(time, 0.42);
+    }
+    if (!isBreakBar || beatStep < 12) {
+      if (beatStep % 2 === 0) {
+        this.playNesHat(time, isChorus ? 0.1 : 0.075, isChorus ? 0.055 : 0.025);
+      }
     }
   }
 
@@ -1286,6 +1719,178 @@ export class SoundFX {
     if (this.bgmReverbSend) gain.connect(this.bgmReverbSend);
     noise.start(time);
     noise.stop(time + 0.56);
+  }
+
+  // =====================================================
+  // Authentic 1989 Famicom / NES 2A03 Chiptune Synths
+  // =====================================================
+  playNesPulse(time, freq, duration, duty = '25', peak = 0.22, vibrato = false) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    if (duty === '25' && this.pulse25Wave && typeof osc.setPeriodicWave === 'function') {
+      osc.setPeriodicWave(this.pulse25Wave);
+    } else if (duty === '12' && this.pulse12Wave && typeof osc.setPeriodicWave === 'function') {
+      osc.setPeriodicWave(this.pulse12Wave);
+    } else {
+      osc.type = 'square';
+    }
+
+    osc.frequency.setValueAtTime(freq, time);
+
+    if (vibrato && duration >= 0.16) {
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.setValueAtTime(7.2, time);
+      lfoGain.gain.setValueAtTime(0, time);
+      lfoGain.gain.linearRampToValueAtTime(freq * 0.011, time + Math.min(0.09, duration * 0.4));
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lfo.start(time);
+      lfo.stop(time + duration + 0.03);
+    }
+
+    // Gentle high roll-off like a real Famicom AV output (keeps 25% pulse punchy without harsh digital aliasing)
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(5800, time);
+
+    // Classic crisp NES hardware envelope: instant attack -> slight punchy decay -> clean gate cut
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.003);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * 0.64), time + Math.min(0.09, duration));
+    gain.gain.setValueAtTime(Math.max(0.0001, peak * 0.6), time + Math.max(0.01, duration - 0.012));
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration + 0.014);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    osc.start(time);
+    osc.stop(time + duration + 0.02);
+  }
+
+  playNesTriangle(time, freq, duration, peak = 0.34) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    // Real 2A03 Triangle channel: flat constant-level gate with crisp start/stop!
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, time);
+
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.003);
+    gain.gain.setValueAtTime(peak, time + Math.max(0.01, duration - 0.008));
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration + 0.008);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    osc.start(time);
+    osc.stop(time + duration + 0.015);
+  }
+
+  playNesKick(time, peak = 0.54) {
+    const ctx = this.ctx;
+    // Classic Kazuo Sawa Famicom triangle pitch-drop kick + short noise click!
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(235, time);
+    osc.frequency.exponentialRampToValueAtTime(52, time + 0.055);
+    gain.gain.setValueAtTime(peak, time);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.075);
+    osc.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    osc.start(time);
+    osc.stop(time + 0.085);
+
+    if (this.noiseBuffer) {
+      const n = ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1400, time);
+      bp.Q.value = 1.2;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(peak * 0.28, time);
+      ng.gain.exponentialRampToValueAtTime(0.0001, time + 0.018);
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.bgmMasterGain);
+      n.start(time);
+      n.stop(time + 0.022);
+    }
+  }
+
+  playNesTom(time, startFreq = 260) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(startFreq, time);
+    osc.frequency.exponentialRampToValueAtTime(startFreq * 0.42, time + 0.075);
+    gain.gain.setValueAtTime(0.42, time);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.09);
+    osc.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    osc.start(time);
+    osc.stop(time + 0.1);
+  }
+
+  playNesSnare(time, peak = 0.36) {
+    const ctx = this.ctx;
+    // Crisp 8-bit triangle pitch snap + crunchy mid-high noise!
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(310, time);
+    osc.frequency.exponentialRampToValueAtTime(125, time + 0.042);
+    og.gain.setValueAtTime(peak * 0.68, time);
+    og.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+    osc.connect(og);
+    og.connect(this.bgmMasterGain);
+    osc.start(time);
+    osc.stop(time + 0.06);
+
+    if (!this.noiseBuffer) return;
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, time);
+    filter.Q.value = 0.7;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(peak, time);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.088);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    noise.start(time);
+    noise.stop(time + 0.095);
+  }
+
+  playNesHat(time, peak = 0.09, dur = 0.028) {
+    const ctx = this.ctx;
+    if (!this.noiseBuffer) return;
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(6400, time);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(peak, time);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.bgmMasterGain);
+    noise.start(time);
+    noise.stop(time + dur + 0.01);
   }
 
   // =====================================================

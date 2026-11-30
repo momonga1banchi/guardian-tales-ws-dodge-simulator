@@ -130,7 +130,7 @@ export class ArenaRenderer {
     return this.offsetY + tileY * this.tileSize;
   }
 
-  render(engine) {
+  render(engine, demoGuide = null) {
     const map = engine.getMap();
     const cfg = engine.config;
     const ctx = this.ctx;
@@ -189,6 +189,11 @@ export class ArenaRenderer {
     ];
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
+
+    // Demo Mode visual teaching arrows (Attack Axis vs Recommended Human Dodge Direction)
+    if (demoGuide) {
+      this.drawDemoGuide(ctx, engine, visualDaisy, demoGuide);
+    }
 
     // Floating feedback texts
     this.drawFloatingTexts(ctx, engine);
@@ -837,6 +842,111 @@ export class ArenaRenderer {
     ctx.textAlign = 'center';
     ctx.fillText('DSY', -3, 3);
     ctx.restore();
+  }
+
+  drawArrowVector(ctx, x1, y1, x2, y2, color, lineWidth = 3.5, headLen = 12, dashed = false) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (dashed) ctx.setLineDash([7, 5]);
+
+    // Dark outline for high contrast over both stone floor & red carpet
+    ctx.strokeStyle = 'rgba(6, 10, 18, 0.82)';
+    ctx.lineWidth = lineWidth + 3;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = 'rgba(6, 10, 18, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(ang - 0.48), y2 - headLen * Math.sin(ang - 0.48));
+    ctx.lineTo(x2 - headLen * Math.cos(ang + 0.48), y2 - headLen * Math.sin(ang + 0.48));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawDemoGuide(ctx, engine, visualDaisy, guide) {
+    const ts = this.tileSize;
+    const px = this.toScreenX(engine.player.x);
+    const py = this.toScreenY(engine.player.y);
+    const dx = this.toScreenX(visualDaisy.x);
+    const dy = this.toScreenY(visualDaisy.y);
+
+    if (!guide.dodgeDir) return;
+
+    if (guide.isThreat) {
+      // 1. Enemy WS Attack Direction Axis (crimson-orange arrow from Daisy)
+      const atkLen = ts * 2.3;
+      const ax2 = dx + Math.cos(guide.attackAngle) * atkLen;
+      const ay2 = dy + Math.sin(guide.attackAngle) * atkLen;
+      this.drawArrowVector(ctx, dx, dy, ax2, ay2, '#ff6b81', 3.4, 12, true);
+
+      // Small "攻撃方向" tag near arrow tip
+      ctx.save();
+      ctx.font = '800 10.5px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(10, 12, 20, 0.9)';
+      ctx.strokeText('攻撃方向', ax2, ay2 - 8);
+      ctx.fillStyle = '#ff9aa8';
+      ctx.fillText('攻撃方向', ax2, ay2 - 8);
+      ctx.restore();
+
+      // 2. Recommended Steady Human Dodge Direction (bright emerald arrow from Player)
+      const dodgeLen = ts * 2.15;
+      const gx2 = px + guide.dodgeDir.x * dodgeLen;
+      const gy2 = py + guide.dodgeDir.y * dodgeLen;
+      const arrowColor = guide.phase === 'REACT' ? '#ffd166' : '#3bf29c';
+      this.drawArrowVector(ctx, px, py, gx2, gy2, arrowColor, 4.4, 14, false);
+
+      // 3. Crisp floating teaching pill above Player
+      const label = guide.relationLabel || `${guide.arrowGlyph} 回避`;
+      ctx.save();
+      ctx.font = '800 11.5px ui-sans-serif, system-ui, sans-serif';
+      const tw = ctx.measureText(label).width;
+      const pw = tw + 16;
+      const ph = 22;
+      const bx = px - pw / 2;
+      const by = py - ts * 1.15 - ph;
+      ctx.fillStyle = 'rgba(8, 18, 28, 0.9)';
+      ctx.strokeStyle = arrowColor;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(bx, by, pw, ph, 11);
+      } else {
+        ctx.rect(bx, by, pw, ph);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = arrowColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, px, by + ph / 2 + 0.5);
+      ctx.restore();
+    } else {
+      // Subtle calm movement guide arrow during neutral spacing
+      const moveLen = ts * 1.35;
+      const gx2 = px + guide.dodgeDir.x * moveLen;
+      const gy2 = py + guide.dodgeDir.y * moveLen;
+      this.drawArrowVector(ctx, px, py, gx2, gy2, 'rgba(92, 230, 180, 0.65)', 2.4, 9, true);
+    }
   }
 
   drawFloatingTexts(ctx, engine) {

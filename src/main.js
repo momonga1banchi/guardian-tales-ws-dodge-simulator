@@ -1,16 +1,17 @@
 import {
   APP_VERSION,
   ARENA_MAPS,
+  BGM_TRACKS,
   DEFAULT_CONFIG,
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.9.2';
-import { DodgeSimulationEngine } from './engine.js?v=0.9.2';
-import { ArenaRenderer } from './renderer.js?v=0.9.2';
-import { InputManager } from './input.js?v=0.9.2';
-import { SoundFX } from './audio.js?v=0.9.2';
-import { DemoPlayerController } from './demo.js?v=0.9.2';
+} from './config.js?v=0.10.0';
+import { DodgeSimulationEngine } from './engine.js?v=0.10.0';
+import { ArenaRenderer } from './renderer.js?v=0.10.0';
+import { InputManager } from './input.js?v=0.10.0';
+import { SoundFX } from './audio.js?v=0.10.0';
+import { DemoPlayerController } from './demo.js?v=0.10.0';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -89,10 +90,14 @@ function loadSavedConfig() {
       ...parsed,
       touchLayout: mergeTouchLayout(parsed.touchLayout),
     };
-    // Migrate pre-v0.9.0 saved configs cleanly to the Blue Bullet homage track & its 138 BPM
-    if (!parsed.bgmTrack) {
-      merged.bgmTrack = 'blueBullet';
-      merged.bgmBpm = 138;
+    // One-time v0.10.0 migration: showcase the new FC Nekketsu Mid-Boss track, preserving user selection thereafter
+    if (!parsed.bgmV10Migrated) {
+      merged.bgmTrack = 'nekketsuBoss';
+      merged.bgmBpm = 170;
+      merged.bgmV10Migrated = true;
+    } else if (!BGM_TRACKS[merged.bgmTrack]) {
+      merged.bgmTrack = 'nekketsuBoss';
+      merged.bgmBpm = 170;
     }
     return merged;
   } catch {
@@ -291,6 +296,8 @@ const selectMoveMode = document.getElementById('select-move-mode');
 const selectMoveModeTop = document.getElementById('select-move-mode-top');
 const selectCameraMode = document.getElementById('select-camera-mode');
 const selectBgmTrack = document.getElementById('select-bgm-track');
+const selectBgmTrackTop = document.getElementById('select-bgm-track-top');
+const selectBgmTrackStart = document.getElementById('select-bgm-track-start');
 const selectPreset = document.getElementById('select-preset');
 const presetDesc = document.getElementById('preset-desc');
 const selectMap = document.getElementById('select-map');
@@ -611,6 +618,28 @@ for (const map of Object.values(ARENA_MAPS)) {
   selectMap.appendChild(opt);
 }
 
+// Populate BGM track selectors (Settings drawer, Top HUD quick bar, and Match Start card)
+for (const track of Object.values(BGM_TRACKS)) {
+  if (selectBgmTrack) {
+    const opt = document.createElement('option');
+    opt.value = track.id;
+    opt.textContent = track.label;
+    selectBgmTrack.appendChild(opt);
+  }
+  if (selectBgmTrackStart) {
+    const opt = document.createElement('option');
+    opt.value = track.id;
+    opt.textContent = track.label;
+    selectBgmTrackStart.appendChild(opt);
+  }
+  if (selectBgmTrackTop) {
+    const opt = document.createElement('option');
+    opt.value = track.id;
+    opt.textContent = track.shortLabel;
+    selectBgmTrackTop.appendChild(opt);
+  }
+}
+
 // Build sliders dynamically
 const sliderElements = new Map();
 for (const [containerId, defs] of Object.entries(SLIDER_GROUPS)) {
@@ -675,13 +704,20 @@ function syncControlsFromConfig() {
   if (selectCameraMode) {
     selectCameraMode.value = engine.config.cameraMode || 'follow';
   }
+  const activeTrack = BGM_TRACKS[engine.config.bgmTrack] ? engine.config.bgmTrack : 'nekketsuBoss';
   if (selectBgmTrack) {
-    selectBgmTrack.value = engine.config.bgmTrack || 'blueBullet';
+    selectBgmTrack.value = activeTrack;
+  }
+  if (selectBgmTrackTop) {
+    selectBgmTrackTop.value = activeTrack;
+  }
+  if (selectBgmTrackStart) {
+    selectBgmTrackStart.value = activeTrack;
   }
   input.setMoveDirectionMode(engine.config.moveDirectionMode || '8way');
   input.setFixedPad(engine.config.touchFixedPad !== false);
   sfx.setEnabled(engine.config.soundEnabled);
-  sfx.setBgmTrack(engine.config.bgmTrack || 'blueBullet');
+  sfx.setBgmTrack(activeTrack);
   sfx.setBgmEnabled(engine.config.bgmEnabled);
   sfx.setBgmVolume(engine.config.bgmVolume);
   sfx.setBgmBpm(engine.config.bgmBpm);
@@ -769,17 +805,26 @@ if (selectCameraMode) {
   });
 }
 
+function handleBgmTrackChange(trackId, unlockAudio = true) {
+  const meta = BGM_TRACKS[trackId] || BGM_TRACKS.nekketsuBoss;
+  engine.updateConfig({ bgmTrack: meta.id, bgmBpm: meta.defaultBpm, bgmV10Migrated: true });
+  sfx.setBgmTrack(meta.id);
+  sfx.setBgmBpm(meta.defaultBpm);
+  if (unlockAudio && matchStarted && engine.config.bgmEnabled) {
+    sfx.unlockFromGesture();
+  }
+  syncControlsFromConfig();
+  saveConfig(engine.config);
+}
+
 if (selectBgmTrack) {
-  selectBgmTrack.addEventListener('change', () => {
-    const track = selectBgmTrack.value;
-    const defaultBpm = track === 'symphonicArena' ? 148 : 138;
-    engine.updateConfig({ bgmTrack: track, bgmBpm: defaultBpm });
-    sfx.setBgmTrack(track);
-    sfx.setBgmBpm(defaultBpm);
-    if (engine.config.bgmEnabled) sfx.unlockFromGesture();
-    syncControlsFromConfig();
-    saveConfig(engine.config);
-  });
+  selectBgmTrack.addEventListener('change', () => handleBgmTrackChange(selectBgmTrack.value, true));
+}
+if (selectBgmTrackTop) {
+  selectBgmTrackTop.addEventListener('change', () => handleBgmTrackChange(selectBgmTrackTop.value, true));
+}
+if (selectBgmTrackStart) {
+  selectBgmTrackStart.addEventListener('change', () => handleBgmTrackChange(selectBgmTrackStart.value, false));
 }
 
 document.getElementById('btn-edit-layout').addEventListener('click', () => {
@@ -827,7 +872,7 @@ document.getElementById('btn-step').addEventListener('click', () => {
   const stepInput = demo.active ? demo.computeInput(engine) : input.getState();
   if (demo.active) input.renderExternalInputVisual(stepInput);
   engine.stepOneFrame(stepInput);
-  renderer.render(engine);
+  renderer.render(engine, demo.active ? demo.guide : null);
   updateHud();
 });
 
@@ -1087,7 +1132,7 @@ function loop(now) {
     input.renderExternalInputVisual(activeInput);
   }
   engine.advance(dt, activeInput);
-  renderer.render(engine);
+  renderer.render(engine, demo.active ? demo.guide : null);
 
   hudTick++;
   if (hudTick % 6 === 0) {

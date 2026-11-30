@@ -1,6 +1,33 @@
-export const APP_VERSION = 'v0.9.2';
+export const APP_VERSION = 'v0.10.0';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
+
+export const BGM_TRACKS = {
+  nekketsuBoss: {
+    id: 'nekketsuBoss',
+    label: '熱血FC中ボス風（ファミコン・170 BPM）',
+    shortLabel: '熱血FC',
+    defaultBpm: 170,
+  },
+  cyberChip: {
+    id: 'cyberChip',
+    label: 'サイバー8bit高速バトル（162 BPM）',
+    shortLabel: '8bit高速',
+    defaultBpm: 162,
+  },
+  blueBullet: {
+    id: 'blueBullet',
+    label: '蒼い弾丸オマージュ（ハードロック・138 BPM）',
+    shortLabel: '蒼い弾丸',
+    defaultBpm: 138,
+  },
+  symphonicArena: {
+    id: 'symphonicArena',
+    label: 'シンフォニック・アリーナ（148 BPM）',
+    shortLabel: 'アリーナ',
+    defaultBpm: 148,
+  },
+};
 
 export const ARENA_MAPS = {
   fourPillars: {
@@ -134,9 +161,9 @@ export const DEFAULT_CONFIG = {
   showTrails: true,
   soundEnabled: true,
   bgmEnabled: true,
-  bgmTrack: 'blueBullet', // 'blueBullet' | 'symphonicArena'
+  bgmTrack: 'nekketsuBoss', // 'nekketsuBoss' | 'cyberChip' | 'blueBullet' | 'symphonicArena'
   bgmVolume: 0.55,
-  bgmBpm: 138,
+  bgmBpm: 170,
 };
 
 export const PRESETS = {

@@ -793,10 +793,32 @@ button,
 }
 
 .start-card p {
-  margin: 0 0 14px;
+  margin: 0 0 10px;
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--text-muted);
+}
+
+.start-track-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.start-track-row select {
+  flex: 1;
+  max-width: 235px;
+  background: rgba(11, 18, 34, 0.95);
+  color: var(--text-main);
+  border: 1px solid rgba(88, 208, 255, 0.42);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .start-actions {
