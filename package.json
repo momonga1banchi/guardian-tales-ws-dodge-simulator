@@ -1,6 +1,6 @@
 {
   "name": "guardian-tales-ws-dodge-simulator",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "type": "module",
   "description": "Guardian Tales Daisy (Icicle Baron - Leap Attack) Weapon Skill Dodge Simulator for Arena 1v1",

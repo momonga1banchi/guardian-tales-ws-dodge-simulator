@@ -233,121 +233,152 @@ for (const [step, midi, dur, accent] of SYM_LEAD_PHRASES) {
 const STRING_OSTINATO = [0, 2, 1, 3, 2, 3, 1, 2, 0, 3, 2, 1, 3, 2, 1, 3];
 
 // =====================================================
-// Track 3: "Nekketsu FC Mid-Boss Homage" (1989 Famicom 2A03 Street-Brawl Rock)
-// Key: G Major / Mixolydian Street-Rock Blues | Default BPM: 170 | 24 Bars
+// Track 3: "Street Brawl 8-Bit" (Mean, Aggressive 1989 Famicom Mid-Boss Rock)
+// Key: G Minor / Blues-Tritone / Phrygian bII | Default BPM: 172 | 24 Bars
 // Authentic NES 2A03 channels:
-//   - Pulse 1 (25% duty): Biting, syncopated punk-rock street-brawl lead
-//   - Pulse 2 (12.5%/50% duty): Parallel 3rd/6th rock harmony, stabs & fast arpeggios
-//   - Triangle: Slapping octave-bouncing Technos-style rock bassline
-//   - Noise + Triangle-drop: Crisp 8-bit snare, tight hi-hats & tom fills!
+//   - Pulse 1 (25% duty): Snarling minor-blues & chromatic delinquent-boss lead
+//   - Pulse 2 (12.5% duty): Harsh power-5th/minor-3rd harmony, evil bII stabs & thrash arps
+//   - Triangle: Relentless chromatic-walking punk-metal bassline
+//   - Noise + Triangle-drop: Fast 172 BPM punk-thrash beat, brutal stops & machine-gun fills!
 // =====================================================
 const NEK_HARMONY = [
-  // Bars 0..3: Iconic Famicom Street-Brawl Intro (G | F -> D | G | C -> D break!)
-  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 0: G
-  { root: 41, fifth: 48, b7: 51, tones: [53, 57, 60, 65], split: { root: 38, fifth: 45, b7: 48, tones: [50, 54, 57, 62] } }, // 1: F -> D
-  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 2: G (full band!)
-  { root: 48, fifth: 55, b7: 58, tones: [60, 64, 67, 72], split: { root: 50, fifth: 57, b7: 60, tones: [50, 54, 57, 62] } }, // 3: C -> D break
+  // Bars 0..3: Menacing Street-Thug Intro (Gm | Ab (bII evil!) | Gm | Db -> D7 tritone slam!)
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67] }, // 0: Gm
+  { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 68] }, // 1: Ab (Phrygian evil!)
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67] }, // 2: Gm (full band!)
+  {
+    root: 49, fifth: 56, b7: 59, tritone: 55, tones: [61, 65, 68, 73],
+    split: { root: 50, fifth: 57, b7: 60, tritone: 56, tones: [54, 57, 60, 62] },
+  }, // 3: Db -> D7 break
 
-  // Bars 4..11: Infectious Bouncy Kunio-kun A-Section (G | F | C | D | G | F | C -> D | G)
-  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 4: G
-  { root: 41, fifth: 48, b7: 51, tones: [53, 57, 60, 65] }, // 5: F (Mixolydian bVII crunch!)
-  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67] }, // 6: C
-  { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66] }, // 7: D
-  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 8: G
-  { root: 41, fifth: 48, b7: 51, tones: [53, 57, 60, 65] }, // 9: F
-  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67], split: { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66] } }, // 10: C -> D
-  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67] }, // 11: G (KI-ME punch!)
+  // Bars 4..11: Aggressive Delinquent-Boss A-Section (Gm | Gm | Bb->C | Db->D7 | Gm | F | Eb->D7 | Gm)
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67] }, // 4: Gm
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67] }, // 5: Gm
+  {
+    root: 46, fifth: 53, b7: 56, tritone: 52, tones: [58, 62, 65, 70],
+    split: { root: 48, fifth: 55, b7: 58, tritone: 54, tones: [60, 64, 67, 72] },
+  }, // 6: Bb -> C stomp!
+  {
+    root: 49, fifth: 56, b7: 59, tritone: 55, tones: [61, 65, 68, 73],
+    split: { root: 50, fifth: 57, b7: 60, tritone: 56, tones: [62, 66, 69, 72] },
+  }, // 7: Db -> D7 chromatic threat!
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67] }, // 8: Gm
+  { root: 41, fifth: 48, b7: 51, tritone: 47, tones: [53, 57, 60, 65] }, // 9: F
+  {
+    root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 55, 58, 63],
+    split: { root: 50, fifth: 57, b7: 60, tritone: 56, tones: [54, 57, 60, 62] },
+  }, // 10: Eb -> D7
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67] }, // 11: Gm (3-hit evil stop!)
 
-  // Bars 12..19: High-Tension Street-Boss B-Section (Em | C | D | G/D | C | D | B7 | Em -> D)
-  { root: 40, fifth: 47, b7: 50, tones: [52, 55, 59, 64], anticipateNext: true }, // 12: Em
-  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67], anticipateNext: true }, // 13: C
-  { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66], anticipateNext: true }, // 14: D
-  { root: 43, fifth: 50, b7: 53, tones: [55, 59, 62, 67], split: { root: 42, fifth: 50, b7: 54, tones: [54, 57, 62, 66] } }, // 15: G -> D/F#
-  { root: 48, fifth: 55, b7: 58, tones: [55, 60, 64, 67], anticipateNext: true }, // 16: C
-  { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66], anticipateNext: true }, // 17: D
-  { root: 47, fifth: 54, b7: 57, tones: [54, 59, 63, 66], anticipateNext: true }, // 18: B7 (D# electric tension!)
-  { root: 40, fifth: 47, b7: 50, tones: [52, 55, 59, 64], split: { root: 50, fifth: 57, b7: 60, tones: [54, 57, 62, 66] } }, // 19: Em -> D
+  // Bars 12..19: High-Aggression Boss Assault B-Section (Cm | Gm | Eb->F | Gm->D7 | Cm | Gm | Ab | D7)
+  { root: 48, fifth: 55, b7: 58, tritone: 54, tones: [60, 63, 67, 72], anticipateNext: true }, // 12: Cm
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67], anticipateNext: true }, // 13: Gm
+  {
+    root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 55, 58, 63],
+    split: { root: 41, fifth: 48, b7: 51, tritone: 47, tones: [53, 57, 60, 65] },
+    anticipateNext: true,
+  }, // 14: Eb -> F
+  {
+    root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67],
+    split: { root: 50, fifth: 57, b7: 60, tritone: 56, tones: [54, 57, 60, 62] },
+  }, // 15: Gm -> D7
+  { root: 48, fifth: 55, b7: 58, tritone: 54, tones: [60, 63, 67, 72], anticipateNext: true }, // 16: Cm
+  { root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67], anticipateNext: true }, // 17: Gm
+  { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 68], anticipateNext: true }, // 18: Ab (evil bII climax!)
+  { root: 50, fifth: 57, b7: 60, tritone: 56, tones: [54, 57, 60, 66] }, // 19: D7 razor alarm!
 
-  // Bars 20..23: Blazing 16th-Note Famicom Bridge & Drum-Roll Turnaround (C | D | F | D7)
-  { root: 48, fifth: 55, b7: 58, tones: [60, 64, 67, 72] }, // 20: C
-  { root: 50, fifth: 57, b7: 60, tones: [62, 66, 69, 74] }, // 21: D
-  { root: 41, fifth: 48, b7: 51, tones: [65, 69, 72, 77] }, // 22: F (street-punk bVII!)
-  { root: 50, fifth: 57, b7: 60, tones: [62, 66, 69, 72] }, // 23: D7 break -> loop!
+  // Bars 20..23: Chromatic Thrash-Punk Breakdown & Alarm Loop (Gm->Ab | Gm->F | Eb->D7 | D7 chromatic descent!)
+  {
+    root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67],
+    split: { root: 44, fifth: 51, b7: 54, tritone: 50, tones: [56, 60, 63, 68] },
+  }, // 20: Gm -> Ab
+  {
+    root: 43, fifth: 50, b7: 53, tritone: 49, tones: [55, 58, 62, 67],
+    split: { root: 41, fifth: 48, b7: 51, tritone: 47, tones: [53, 57, 60, 65] },
+  }, // 21: Gm -> F
+  {
+    root: 39, fifth: 46, b7: 49, tritone: 45, tones: [51, 55, 58, 63],
+    split: { root: 50, fifth: 57, b7: 60, tritone: 56, tones: [54, 57, 60, 66] },
+  }, // 22: Eb -> D7
+  { root: 50, fifth: 57, b7: 60, tritone: 56, tones: [54, 57, 60, 66] }, // 23: D7 chromatic descent -> loop!
 ];
 
 // [step, leadMidi, durSteps, harmMidi(0=none), vib(0/1)]
 const NEK_EVENTS = [
-  // Bars 0..3: Punchy street-brawl intro riff
-  [0, 79, 2, 0, 0], [2, 77, 2, 0, 0], [4, 74, 2, 0, 0], [6, 79, 2, 0, 0],
-  [10, 74, 2, 0, 0], [12, 77, 2, 0, 0], [14, 79, 2, 0, 0],
-  [16, 81, 2, 0, 0], [18, 79, 2, 0, 0], [20, 77, 2, 0, 0], [22, 74, 2, 0, 0],
-  [24, 72, 2, 0, 0], [26, 74, 2, 0, 0], [28, 77, 2, 0, 0], [30, 78, 2, 0, 0],
-  // Bar 2 (Full band slam + 3rd/6th harmony!)
-  [32, 79, 3, 74, 0], [35, 79, 1, 74, 0], [36, 83, 2, 79, 0], [38, 81, 2, 77, 0],
-  [40, 79, 2, 74, 0], [42, 77, 2, 72, 0], [44, 74, 4, 71, 1],
-  // Bar 3 (C -> D KI-ME break!)
-  [48, 76, 2, 72, 0], [50, 79, 2, 76, 0], [52, 81, 4, 76, 0],
-  [56, 78, 2, 74, 0], [58, 81, 2, 78, 0],
+  // Bars 0..3: Savage unison blues-chromatic street-thug intro!
+  // Bar 0 (Gm: G-G! Bb-C-Db-D-Db-C-Bb-G!)
+  [0, 79, 1, 0, 0], [1, 79, 1, 0, 0], [2, 82, 2, 0, 0], [4, 84, 2, 0, 0], [6, 85, 2, 0, 0],
+  [8, 86, 2, 0, 0], [10, 85, 1, 0, 0], [11, 84, 1, 0, 0], [12, 82, 2, 0, 0], [14, 79, 2, 0, 0],
+  // Bar 1 (Ab: menacing Phrygian bII answer!)
+  [16, 80, 1, 0, 0], [17, 80, 1, 0, 0], [18, 84, 2, 0, 0], [20, 87, 2, 0, 0], [22, 86, 2, 0, 0],
+  [24, 84, 2, 0, 0], [26, 82, 2, 0, 0], [28, 80, 2, 0, 0], [30, 79, 2, 0, 0],
+  // Bar 2 (Gm: full band slams in with brutal power-5th harmony!)
+  [32, 79, 1, 74, 0], [33, 79, 1, 74, 0], [34, 82, 2, 77, 0], [36, 84, 2, 79, 0], [38, 85, 2, 80, 0],
+  [40, 86, 4, 81, 1], [44, 84, 2, 79, 0], [46, 82, 2, 77, 0],
+  // Bar 3 (Db -> D7: tritone-to-dominant slam + machine-gun drum fill!)
+  [48, 85, 2, 80, 0], [50, 85, 2, 80, 0], [52, 86, 4, 81, 0],
+  [56, 78, 2, 72, 0], [58, 81, 2, 75, 0],
 
-  // Bars 4..11: Bouncy Kunio-kun A-Section (crisp staccato rock bounce!)
-  // Bar 4 (G)
-  [64, 83, 2, 79, 0], [66, 79, 2, 74, 0], [68, 74, 2, 71, 0], [70, 83, 4, 79, 1],
-  [74, 81, 2, 76, 0], [76, 79, 2, 74, 0], [78, 81, 2, 76, 0],
-  // Bar 5 (F)
-  [80, 81, 2, 77, 0], [82, 77, 2, 72, 0], [84, 72, 2, 69, 0], [86, 81, 4, 77, 1],
-  [90, 79, 2, 76, 0], [92, 77, 2, 72, 0], [94, 76, 2, 72, 0],
-  // Bar 6 (C)
-  [96, 79, 2, 76, 0], [98, 76, 2, 72, 0], [100, 72, 2, 67, 0], [102, 79, 4, 76, 1],
-  [106, 77, 2, 72, 0], [108, 76, 2, 72, 0], [110, 79, 2, 76, 0],
-  // Bar 7 (D)
-  [112, 78, 4, 74, 1], [116, 74, 2, 69, 0], [118, 81, 4, 78, 1],
-  [122, 79, 2, 74, 0], [124, 78, 2, 74, 0], [126, 81, 2, 78, 0],
-  // Bar 8 (G — climbs higher!)
-  [128, 83, 2, 79, 0], [130, 79, 2, 74, 0], [132, 74, 2, 71, 0], [134, 86, 4, 83, 1],
-  [138, 84, 2, 79, 0], [140, 83, 2, 79, 0], [142, 81, 2, 76, 0],
-  // Bar 9 (F)
-  [144, 84, 2, 81, 0], [146, 81, 2, 77, 0], [148, 77, 2, 72, 0], [150, 84, 4, 81, 1],
-  [154, 83, 2, 79, 0], [156, 81, 2, 77, 0], [158, 79, 2, 76, 0],
-  // Bar 10 (C -> D climb!)
-  [160, 79, 2, 76, 0], [162, 81, 2, 76, 0], [164, 84, 4, 79, 1],
-  [168, 81, 2, 78, 0], [170, 83, 2, 78, 0], [172, 86, 4, 81, 1],
-  // Bar 11 (G — KI-ME punch!)
-  [176, 83, 4, 79, 1], [180, 79, 2, 74, 0], [182, 83, 2, 79, 0], [184, 79, 4, 74, 0],
+  // Bars 4..11: Mean, Snarling Delinquent-Boss A-Section!
+  // Bar 4 (Gm)
+  [64, 79, 2, 74, 0], [66, 79, 1, 0, 0], [67, 82, 1, 0, 0], [68, 86, 2, 79, 0], [70, 85, 2, 79, 0],
+  [72, 84, 2, 79, 0], [74, 82, 2, 77, 0], [76, 79, 4, 74, 0],
+  // Bar 5 (Gm — snarling blues climb to F6!)
+  [80, 77, 2, 72, 0], [82, 79, 2, 74, 0], [84, 82, 2, 77, 0], [86, 84, 2, 79, 0],
+  [88, 85, 2, 79, 0], [90, 86, 2, 81, 0], [92, 89, 4, 84, 1],
+  // Bar 6 (Bb -> C — heavy street-punk power stomp!)
+  [96, 86, 2, 82, 0], [98, 86, 1, 0, 0], [99, 84, 1, 0, 0], [100, 82, 2, 77, 0], [102, 86, 2, 82, 0],
+  [104, 88, 2, 84, 0], [106, 88, 1, 0, 0], [107, 86, 1, 0, 0], [108, 84, 2, 79, 0], [110, 88, 2, 84, 0],
+  // Bar 7 (Db -> D7 — menacing chromatic escalation!)
+  [112, 89, 2, 85, 0], [114, 85, 2, 80, 0], [116, 89, 4, 85, 0],
+  [120, 90, 2, 86, 0], [122, 86, 2, 81, 0], [124, 84, 2, 78, 0], [126, 81, 2, 75, 0],
+  // Bar 8 (Gm — motif slams back!)
+  [128, 79, 2, 74, 0], [130, 79, 1, 0, 0], [131, 82, 1, 0, 0], [132, 86, 2, 79, 0], [134, 85, 2, 79, 0],
+  [136, 84, 2, 79, 0], [138, 82, 2, 77, 0], [140, 86, 4, 81, 1],
+  // Bar 9 (F — aggressive punch!)
+  [144, 84, 2, 77, 0], [146, 84, 1, 0, 0], [147, 82, 1, 0, 0], [148, 81, 2, 77, 0], [150, 84, 2, 77, 0],
+  [152, 86, 2, 81, 0], [154, 84, 2, 77, 0], [156, 81, 4, 77, 0],
+  // Bar 10 (Eb -> D7 — dark dramatic drop!)
+  [160, 82, 2, 79, 0], [162, 79, 2, 75, 0], [164, 87, 4, 82, 1],
+  [168, 86, 2, 81, 0], [170, 84, 2, 78, 0], [172, 81, 2, 78, 0], [174, 78, 2, 74, 0],
+  // Bar 11 (Gm — 3-hit brutal boss KI-ME!)
+  [176, 79, 2, 74, 0], [180, 82, 2, 77, 0], [184, 86, 4, 79, 0],
 
-  // Bars 12..19: Soaring Street-Boss B-Section (parallel Famicom 3rd/6th harmony!)
-  // Bar 12 (Em -> anticipates C)
-  [192, 76, 2, 71, 0], [194, 79, 2, 76, 0], [196, 83, 4, 79, 1],
-  [200, 81, 2, 76, 0], [202, 79, 2, 76, 0], [204, 78, 2, 74, 0], [206, 79, 4, 76, 1],
-  // Bar 13 (C -> anticipates D)
-  [210, 76, 2, 72, 0], [212, 79, 2, 76, 0], [214, 84, 4, 79, 1],
-  [218, 83, 2, 79, 0], [220, 81, 2, 76, 0], [222, 81, 4, 78, 1],
-  // Bar 14 (D -> anticipates G)
-  [226, 78, 2, 74, 0], [228, 81, 2, 78, 0], [230, 86, 4, 81, 1],
-  [234, 84, 2, 79, 0], [236, 83, 2, 79, 0], [238, 83, 4, 79, 1],
-  // Bar 15 (G -> D/F#)
-  [242, 81, 2, 76, 0], [244, 79, 4, 74, 1], [248, 78, 4, 74, 1],
-  [252, 74, 2, 69, 0], [254, 76, 2, 71, 0],
-  // Bar 16 (C -> anticipates D)
-  [256, 79, 4, 76, 1], [260, 76, 2, 72, 0], [262, 79, 2, 76, 0],
-  [264, 84, 4, 79, 1], [268, 83, 2, 79, 0], [270, 81, 4, 78, 1],
-  // Bar 17 (D -> anticipates B7)
-  [274, 78, 2, 74, 0], [276, 81, 2, 78, 0], [278, 86, 4, 81, 1],
-  [282, 84, 2, 79, 0], [284, 83, 2, 79, 0], [286, 83, 4, 78, 1],
-  // Bar 18 (B7 — D#6 electric Famicom tension -> E6!)
-  [290, 81, 2, 78, 0], [292, 83, 2, 78, 0], [294, 87, 4, 83, 1],
-  [298, 83, 2, 78, 0], [300, 87, 2, 83, 0], [302, 88, 6, 83, 1],
-  // Bar 19 (Em -> D)
-  [308, 86, 2, 83, 0], [310, 83, 2, 79, 0], [312, 81, 2, 78, 0],
-  [314, 79, 2, 74, 0], [316, 78, 4, 74, 1],
+  // Bars 12..19: Relentless Boss-Assault B-Section!
+  // Bar 12 (Cm -> anticipates Gm at 206)
+  [192, 87, 4, 84, 1], [196, 86, 2, 79, 0], [198, 84, 2, 79, 0],
+  [200, 82, 2, 79, 0], [202, 84, 2, 79, 0], [204, 87, 2, 84, 0], [206, 86, 4, 82, 1],
+  // Bar 13 (Gm -> anticipates Eb at 222)
+  [210, 85, 2, 79, 0], [212, 84, 2, 79, 0], [214, 82, 2, 77, 0],
+  [216, 79, 2, 74, 0], [218, 82, 2, 77, 0], [220, 86, 2, 81, 0], [222, 87, 4, 82, 1],
+  // Bar 14 (Eb -> F -> anticipates Gm at 238)
+  [226, 86, 2, 82, 0], [228, 82, 4, 79, 0],
+  [232, 84, 2, 81, 0], [234, 86, 2, 81, 0], [236, 89, 2, 84, 0], [238, 91, 4, 86, 1],
+  // Bar 15 (Gm -> D7)
+  [242, 89, 2, 84, 0], [244, 86, 4, 82, 0],
+  [248, 84, 2, 78, 0], [250, 82, 2, 79, 0], [252, 81, 2, 78, 0], [254, 82, 2, 79, 0],
+  // Bar 16 (Cm -> anticipates Gm at 270)
+  [256, 84, 2, 79, 0], [258, 87, 2, 84, 0], [260, 91, 4, 87, 1],
+  [264, 89, 2, 84, 0], [266, 87, 2, 84, 0], [268, 86, 2, 79, 0], [270, 86, 4, 82, 1],
+  // Bar 17 (Gm -> anticipates evil Ab at 286!)
+  [274, 85, 2, 79, 0], [276, 84, 2, 79, 0], [278, 82, 2, 77, 0],
+  [280, 86, 2, 82, 0], [282, 89, 2, 84, 0], [284, 91, 2, 86, 0], [286, 92, 4, 87, 1],
+  // Bar 18 (Ab evil bII drop -> F#6 razor alarm at 302!)
+  [290, 91, 2, 87, 0], [292, 89, 2, 84, 0], [294, 87, 4, 84, 0],
+  [298, 84, 2, 80, 0], [300, 87, 2, 84, 0], [302, 90, 6, 86, 1],
+  // Bar 19 (D7 harmonic-minor shred!)
+  [308, 87, 2, 84, 0], [310, 86, 2, 81, 0], [312, 84, 2, 78, 0], [314, 82, 2, 79, 0], [316, 81, 4, 78, 1],
 
-  // Bars 20..23: Blazing 16th-Note Famicom Bridge & Turnaround!
-  [320, 79, 1, 0, 0], [321, 81, 1, 0, 0], [322, 83, 1, 0, 0], [323, 84, 1, 0, 0],
-  [324, 79, 2, 0, 0], [326, 76, 2, 0, 0], [328, 79, 2, 0, 0], [330, 84, 2, 0, 0], [332, 88, 4, 0, 1],
-  [336, 81, 1, 0, 0], [337, 83, 1, 0, 0], [338, 84, 1, 0, 0], [339, 86, 1, 0, 0],
-  [340, 81, 2, 0, 0], [342, 78, 2, 0, 0], [344, 81, 2, 0, 0], [346, 86, 2, 0, 0], [348, 90, 4, 0, 1],
-  [352, 89, 2, 0, 0], [354, 88, 2, 0, 0], [356, 86, 2, 0, 0], [358, 84, 2, 0, 0],
-  [360, 81, 2, 0, 0], [362, 84, 2, 0, 0], [364, 89, 4, 0, 1],
-  [368, 86, 2, 81, 0], [370, 84, 2, 79, 0], [372, 83, 2, 78, 0], [374, 81, 2, 76, 0], [376, 78, 4, 74, 0],
+  // Bars 20..23: Chromatic Thrash-Punk Breakdown & Villain Descent Loop!
+  [320, 79, 1, 0, 0], [321, 82, 1, 0, 0], [322, 84, 1, 0, 0], [323, 85, 1, 0, 0], [324, 86, 2, 79, 0], [326, 79, 2, 74, 0],
+  [328, 80, 1, 0, 0], [329, 84, 1, 0, 0], [330, 87, 1, 0, 0], [331, 89, 1, 0, 0], [332, 87, 2, 80, 0], [334, 84, 2, 80, 0],
+  [336, 79, 1, 0, 0], [337, 82, 1, 0, 0], [338, 86, 1, 0, 0], [339, 89, 1, 0, 0], [340, 91, 2, 86, 0], [342, 86, 2, 82, 0],
+  [344, 89, 2, 84, 0], [346, 87, 1, 0, 0], [347, 86, 1, 0, 0], [348, 84, 2, 81, 0], [350, 81, 2, 77, 0],
+  [352, 82, 2, 79, 0], [354, 79, 2, 75, 0], [356, 87, 2, 82, 0], [358, 86, 2, 82, 0],
+  [360, 84, 2, 78, 0], [362, 81, 2, 78, 0], [364, 90, 4, 86, 1],
+  // Bar 23: Nasty chromatic descent D -> Db -> C -> B -> Bb -> A + drum roll!
+  [368, 86, 2, 81, 0], [370, 85, 2, 80, 0], [372, 84, 2, 79, 0],
+  [374, 83, 2, 78, 0], [376, 82, 2, 77, 0], [378, 81, 2, 76, 0],
 ];
 
 const NEK_EVENT_MAP = new Map();
@@ -448,7 +479,7 @@ export class SoundFX {
     this.bgmEnabled = true;
     this.bgmTrack = 'nekketsuBoss'; // 'nekketsuBoss' | 'cyberChip' | 'blueBullet' | 'symphonicArena'
     this.bgmVolume = 0.55;
-    this.bgmBpm = 170;
+    this.bgmBpm = 172;
     this.bgmDucking = false;
     this.bgmMasterGain = null;
     this.bgmReverbSend = null;
@@ -889,80 +920,83 @@ export class SoundFX {
     const isSoloBridge = bar >= 20;
     const isBreakBar = bar === 3 || bar === 11 || bar === 23;
 
-    // 1. NES Pulse 1 (25% Duty): Crisp, bouncy street-brawl lead melody
+    // 1. NES Pulse 1 (25% Duty): Snarling, aggressive street-thug mid-boss lead!
     const ev = NEK_EVENT_MAP.get(step);
     if (ev) {
       this.playNesPulse(
         time,
         midiToFreq(ev.midi),
-        stepSec * ev.dur * 0.88,
+        stepSec * ev.dur * 0.86,
         '25',
-        isBSection || isSoloBridge ? 0.25 : 0.23,
+        isBSection || isSoloBridge ? 0.26 : 0.24,
         Boolean(ev.vib)
       );
-      // 2a. NES Pulse 2 (50% / 12.5% Duty): Classic Technos parallel 3rd/6th rock harmony!
+      // 2a. NES Pulse 2 (12.5% Thin Cutting Duty): Nasty power-5th & minor-3rd snarl harmony!
       if (ev.harm > 0) {
         this.playNesPulse(
           time,
           midiToFreq(ev.harm),
-          stepSec * ev.dur * 0.84,
-          isBSection ? '25' : '50',
-          0.145,
+          stepSec * ev.dur * 0.82,
+          '12',
+          0.16,
           false
         );
       }
     }
 
-    // 2b. NES Pulse 2 (12.5% Duty): Rapid Famicom chord arpeggio during Bridge Solo (bars 20..22)
-    //     or punchy off-beat stabs during intro/A-section!
-    if (isSoloBridge && bar < 23) {
+    // 2b. NES Pulse 2 (12.5% Duty): Rapid thrash arpeggios in Bridge Solo (bars 20..22)
+    //     or aggressive chugging off-beat stabs!
+    if (isSoloBridge && bar < 23 && (!ev || ev.harm === 0)) {
       const arpNote = harmony.tones[CHIP_ARP_ORDER[beatStep]];
-      this.playNesPulse(time, midiToFreq(arpNote), stepSec * 0.85, '12', 0.12, false);
+      this.playNesPulse(time, midiToFreq(arpNote), stepSec * 0.8, '12', 0.125, false);
     } else if (!isIntroSparse && (!ev || ev.harm === 0) && !(isBreakBar && beatStep >= 12)) {
       if (isAnticipateHit || (!wasAnticipatedOnDownbeat && (beatStep === 2 || beatStep === 6 || beatStep === 10 || beatStep === 14))) {
-        const stabMidi = harmony.tones[beatStep % 4 === 2 ? 1 : 2];
-        this.playNesPulse(time, midiToFreq(stabMidi), stepSec * 0.65, '12', 0.085, false);
+        const stabMidi = harmony.tones[beatStep % 4 === 2 ? 0 : 2];
+        this.playNesPulse(time, midiToFreq(stabMidi), stepSec * 0.6, '12', 0.095, false);
       }
     }
 
-    // 3. NES Triangle Channel: Iconic slapping, octave-bouncing Kunio-kun bassline!
-    if (isAnticipateHit) {
-      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 3.1, 0.36);
+    // 3. NES Triangle Channel: Menacing chromatic-tritone punk-metal bassline!
+    if (bar === 11) {
+      // Brutal 3-hit boss KI-ME stop (steps 0, 4, 8)!
+      if (beatStep === 0 || beatStep === 4 || beatStep === 8) {
+        this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 2.2, 0.38);
+      }
+    } else if (isAnticipateHit) {
+      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 3.1, 0.37);
     } else if (!wasAnticipatedOnDownbeat && beatStep % 2 === 0 && !(isBreakBar && beatStep >= 12)) {
-      if (!isIntroSparse || beatStep !== 8) {
-        let bMidi = harmony.root + 12; // Classic NES Triangle sits punchily around octave 3!
-        if (beatStep === 2 || beatStep === 10) {
-          bMidi = harmony.root + 24; // Octave slap bounce!
-        } else if (beatStep === 6) {
-          bMidi = harmony.fifth + 12;
-        } else if (beatStep === 12 && isASection) {
-          bMidi = harmony.b7 + 12; // Mixolydian rock walking b7!
-        } else if (beatStep === 14) {
-          bMidi = harmony.fifth + 12;
-        }
-        const durMult = beatStep % 4 === 2 ? 1.45 : 1.75;
-        this.playNesTriangle(time, midiToFreq(bMidi), stepSec * durMult, 0.34);
+      let bMidi = harmony.root + 12;
+      if (beatStep === 2 || beatStep === 10) {
+        bMidi = harmony.root + 24; // Aggressive octave slam!
+      } else if (beatStep === 6) {
+        bMidi = (isASection && bar % 2 === 0 ? harmony.tritone : harmony.fifth) + 12; // Evil tritone bass bite!
+      } else if (beatStep === 12) {
+        bMidi = harmony.b7 + 12;
+      } else if (beatStep === 14) {
+        bMidi = harmony.fifth + 12;
       }
-    } else if (bar === 11 && beatStep === 8) {
-      this.playNesTriangle(time, midiToFreq(harmony.root + 12), stepSec * 2.2, 0.36);
+      const durMult = beatStep % 4 === 2 ? 1.4 : 1.72;
+      this.playNesTriangle(time, midiToFreq(bMidi), stepSec * durMult, 0.36);
     }
 
-    // 4. Authentic 1989 Famicom 2A03 Percussion (Noise + Triangle-drop Kick/Toms!)
+    // 4. Aggressive 172 BPM Famicom Thrash-Punk Percussion!
     if (
       (beatStep === 0 && (bar === 2 || bar === 4 || bar === 8 || bar === 12 || bar === 16 || bar === 20)) ||
+      (bar === 11 && (beatStep === 0 || beatStep === 4 || beatStep === 8)) ||
       (isAnticipateHit && (bar === 12 || bar === 14 || bar === 16 || bar === 18))
     ) {
-      this.playNesHat(time, 0.16, 0.14); // Crisp 8-bit crash burst
+      this.playNesHat(time, 0.18, 0.15);
     }
 
-    // Tight, relentless 170 BPM street-brawl beat!
     let kick = false;
-    if (isIntroSparse) {
-      kick = beatStep === 0 || beatStep === 6 || beatStep === 10;
+    if (bar === 11) {
+      kick = beatStep === 0 || beatStep === 4 || beatStep === 8;
+    } else if (isIntroSparse) {
+      kick = beatStep === 0 || beatStep === 2 || beatStep === 8 || beatStep === 10;
     } else if (isASection) {
-      kick = beatStep === 0 || beatStep === 6 || beatStep === 10 || (beatStep === 2 && bar % 2 === 1);
+      // Relentless street-punk 2-beat assault!
+      kick = beatStep === 0 || beatStep === 2 || beatStep === 6 || beatStep === 10;
     } else {
-      // B-Section & Solo Bridge: blazing 2-beat battle drive!
       kick =
         (!wasAnticipatedOnDownbeat && beatStep === 0) ||
         beatStep === 2 ||
@@ -970,36 +1004,35 @@ export class SoundFX {
         beatStep === 10 ||
         isAnticipateHit;
     }
-    if (kick && !(isBreakBar && beatStep >= 10)) {
-      this.playNesKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.56 : 0.44);
+    if (kick && !(isBreakBar && beatStep >= 12)) {
+      this.playNesKick(time, beatStep === 0 || beatStep === 8 || isAnticipateHit ? 0.6 : 0.48);
     }
 
-    // Snappy Famicom Noise Snare on 2 & 4
-    if (beatStep === 4 || (beatStep === 12 && !isBreakBar)) {
-      this.playNesSnare(time, isIntroSparse ? 0.24 : 0.36);
+    if (bar !== 11 && (beatStep === 4 || (beatStep === 12 && !isBreakBar))) {
+      this.playNesSnare(time, isIntroSparse ? 0.3 : 0.4);
     }
 
-    // Classic Kunio-kun Famicom Drum Fills & Stops
+    // Savage 16th-note Famicom machine-gun fills!
     if (bar === 3 && beatStep >= 12) {
-      if (beatStep === 12 || beatStep === 14) this.playNesSnare(time, 0.36);
-      if (beatStep === 15) this.playNesSnare(time, 0.42);
+      if (beatStep === 12 || beatStep === 13) this.playNesSnare(time, 0.38);
+      if (beatStep === 14) this.playNesTom(time, 230);
+      if (beatStep === 15) this.playNesSnare(time, 0.46);
     } else if (bar === 11 && beatStep >= 12) {
-      if (beatStep === 12) this.playNesSnare(time, 0.38);
-      if (beatStep === 13) this.playNesTom(time, 290);
+      if (beatStep === 12) this.playNesSnare(time, 0.42);
+      if (beatStep === 13) this.playNesTom(time, 300);
       if (beatStep === 14) this.playNesTom(time, 210);
-      if (beatStep === 15) this.playNesSnare(time, 0.42);
-    } else if (bar === 23 && beatStep >= 10) {
-      if (beatStep === 10 || beatStep === 11) this.playNesTom(time, 310);
-      if (beatStep === 12 || beatStep === 13) this.playNesTom(time, 230);
+      if (beatStep === 15) this.playNesSnare(time, 0.46);
+    } else if (bar === 23 && beatStep >= 12) {
+      if (beatStep === 12) this.playNesTom(time, 320);
+      if (beatStep === 13) this.playNesTom(time, 240);
       if (beatStep === 14) this.playNesTom(time, 165);
-      if (beatStep === 15) this.playNesSnare(time, 0.44);
+      if (beatStep === 15) this.playNesSnare(time, 0.48);
     }
 
-    // Crisp 8th-note NES Noise Hi-Hats (with 16th energy on B-section!)
     if (!isBreakBar || beatStep < 12) {
-      if (beatStep % 2 === 0) {
+      if (beatStep % 2 === 0 && bar !== 11) {
         const open = (isBSection || isSoloBridge) && (beatStep === 2 || beatStep === 6 || beatStep === 10 || beatStep === 14);
-        this.playNesHat(time, open ? 0.11 : 0.08, open ? 0.065 : 0.025);
+        this.playNesHat(time, open ? 0.12 : 0.085, open ? 0.068 : 0.025);
       }
     }
   }

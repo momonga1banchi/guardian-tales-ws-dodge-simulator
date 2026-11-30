@@ -1,29 +1,29 @@
-export const APP_VERSION = 'v0.10.0';
+export const APP_VERSION = 'v0.10.1';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
 export const BGM_TRACKS = {
   nekketsuBoss: {
     id: 'nekketsuBoss',
-    label: '熱血FC中ボス風（ファミコン・170 BPM）',
-    shortLabel: '熱血FC',
-    defaultBpm: 170,
+    label: 'Street Brawl 8-Bit（悪役中ボス系・172 BPM）',
+    shortLabel: '8bit乱闘',
+    defaultBpm: 172,
   },
   cyberChip: {
     id: 'cyberChip',
-    label: 'サイバー8bit高速バトル（162 BPM）',
+    label: 'Overdrive Chip（高速8bitバトル・162 BPM）',
     shortLabel: '8bit高速',
     defaultBpm: 162,
   },
   blueBullet: {
     id: 'blueBullet',
-    label: '蒼い弾丸オマージュ（ハードロック・138 BPM）',
-    shortLabel: '蒼い弾丸',
+    label: 'Crimson Velocity（90sハードロック・138 BPM）',
+    shortLabel: '90sロック',
     defaultBpm: 138,
   },
   symphonicArena: {
     id: 'symphonicArena',
-    label: 'シンフォニック・アリーナ（148 BPM）',
+    label: 'Colosseum Anthem（シンフォニック・148 BPM）',
     shortLabel: 'アリーナ',
     defaultBpm: 148,
   },
@@ -163,7 +163,7 @@ export const DEFAULT_CONFIG = {
   bgmEnabled: true,
   bgmTrack: 'nekketsuBoss', // 'nekketsuBoss' | 'cyberChip' | 'blueBullet' | 'symphonicArena'
   bgmVolume: 0.55,
-  bgmBpm: 170,
+  bgmBpm: 172,
 };
 
 export const PRESETS = {

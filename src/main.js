@@ -6,12 +6,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.10.0';
-import { DodgeSimulationEngine } from './engine.js?v=0.10.0';
-import { ArenaRenderer } from './renderer.js?v=0.10.0';
-import { InputManager } from './input.js?v=0.10.0';
-import { SoundFX } from './audio.js?v=0.10.0';
-import { DemoPlayerController } from './demo.js?v=0.10.0';
+} from './config.js?v=0.10.1';
+import { DodgeSimulationEngine } from './engine.js?v=0.10.1';
+import { ArenaRenderer } from './renderer.js?v=0.10.1';
+import { InputManager } from './input.js?v=0.10.1';
+import { SoundFX } from './audio.js?v=0.10.1';
+import { DemoPlayerController } from './demo.js?v=0.10.1';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -93,11 +93,11 @@ function loadSavedConfig() {
     // One-time v0.10.0 migration: showcase the new FC Nekketsu Mid-Boss track, preserving user selection thereafter
     if (!parsed.bgmV10Migrated) {
       merged.bgmTrack = 'nekketsuBoss';
-      merged.bgmBpm = 170;
+      merged.bgmBpm = 172;
       merged.bgmV10Migrated = true;
     } else if (!BGM_TRACKS[merged.bgmTrack]) {
       merged.bgmTrack = 'nekketsuBoss';
-      merged.bgmBpm = 170;
+      merged.bgmBpm = 172;
     }
     return merged;
   } catch {
