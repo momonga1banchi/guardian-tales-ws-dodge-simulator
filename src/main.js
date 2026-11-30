@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.8.2';
-import { DodgeSimulationEngine } from './engine.js?v=0.8.2';
-import { ArenaRenderer } from './renderer.js?v=0.8.2';
-import { InputManager } from './input.js?v=0.8.2';
-import { SoundFX } from './audio.js?v=0.8.2';
-import { DemoPlayerController } from './demo.js?v=0.8.2';
+} from './config.js?v=0.9.0';
+import { DodgeSimulationEngine } from './engine.js?v=0.9.0';
+import { ArenaRenderer } from './renderer.js?v=0.9.0';
+import { InputManager } from './input.js?v=0.9.0';
+import { SoundFX } from './audio.js?v=0.9.0';
+import { DemoPlayerController } from './demo.js?v=0.9.0';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -84,11 +84,17 @@ function loadSavedConfig() {
       return { ...DEFAULT_CONFIG, touchLayout: cloneDefaultTouchLayout() };
     }
     const parsed = JSON.parse(raw);
-    return {
+    const merged = {
       ...DEFAULT_CONFIG,
       ...parsed,
       touchLayout: mergeTouchLayout(parsed.touchLayout),
     };
+    // Migrate pre-v0.9.0 saved configs cleanly to the new Blue Bullet homage track & its 135 BPM
+    if (!parsed.bgmTrack) {
+      merged.bgmTrack = 'blueBullet';
+      merged.bgmBpm = 135;
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_CONFIG, touchLayout: cloneDefaultTouchLayout() };
   }
@@ -193,6 +199,7 @@ function installMobileTouchGuards(stageWrapper, touchOverlayEl) {
 const config = loadSavedConfig();
 const sfx = new SoundFX();
 sfx.setEnabled(config.soundEnabled);
+sfx.setBgmTrack(config.bgmTrack);
 sfx.setBgmEnabled(config.bgmEnabled);
 sfx.setBgmVolume(config.bgmVolume);
 sfx.setBgmBpm(config.bgmBpm);
@@ -279,6 +286,7 @@ const selectSpeed = document.getElementById('select-speed');
 const selectMoveMode = document.getElementById('select-move-mode');
 const selectMoveModeTop = document.getElementById('select-move-mode-top');
 const selectCameraMode = document.getElementById('select-camera-mode');
+const selectBgmTrack = document.getElementById('select-bgm-track');
 const selectPreset = document.getElementById('select-preset');
 const presetDesc = document.getElementById('preset-desc');
 const selectMap = document.getElementById('select-map');
@@ -623,9 +631,13 @@ function syncControlsFromConfig() {
   if (selectCameraMode) {
     selectCameraMode.value = engine.config.cameraMode || 'follow';
   }
+  if (selectBgmTrack) {
+    selectBgmTrack.value = engine.config.bgmTrack || 'blueBullet';
+  }
   input.setMoveDirectionMode(engine.config.moveDirectionMode || '8way');
   input.setFixedPad(engine.config.touchFixedPad !== false);
   sfx.setEnabled(engine.config.soundEnabled);
+  sfx.setBgmTrack(engine.config.bgmTrack || 'blueBullet');
   sfx.setBgmEnabled(engine.config.bgmEnabled);
   sfx.setBgmVolume(engine.config.bgmVolume);
   sfx.setBgmBpm(engine.config.bgmBpm);
@@ -709,6 +721,19 @@ if (selectCameraMode) {
     engine.updateConfig({ cameraMode: selectCameraMode.value });
     renderer.snapCameraToPlayer(engine);
     scheduleResize();
+    saveConfig(engine.config);
+  });
+}
+
+if (selectBgmTrack) {
+  selectBgmTrack.addEventListener('change', () => {
+    const track = selectBgmTrack.value;
+    const defaultBpm = track === 'symphonicArena' ? 148 : 135;
+    engine.updateConfig({ bgmTrack: track, bgmBpm: defaultBpm });
+    sfx.setBgmTrack(track);
+    sfx.setBgmBpm(defaultBpm);
+    if (engine.config.bgmEnabled) sfx.unlockFromGesture();
+    syncControlsFromConfig();
     saveConfig(engine.config);
   });
 }

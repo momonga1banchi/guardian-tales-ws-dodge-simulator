@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.8.2';
+export const APP_VERSION = 'v0.9.0';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
@@ -134,8 +134,9 @@ export const DEFAULT_CONFIG = {
   showTrails: true,
   soundEnabled: true,
   bgmEnabled: true,
+  bgmTrack: 'blueBullet', // 'blueBullet' | 'symphonicArena'
   bgmVolume: 0.55,
-  bgmBpm: 148,
+  bgmBpm: 135,
 };
 
 export const PRESETS = {
