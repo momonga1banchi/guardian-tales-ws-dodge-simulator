@@ -2,6 +2,10 @@ function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
+// Tiny valid 1-sample silent WAV data URI used to switch iOS Safari into active playback audio session
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
 // =====================================================
 // Original High-Tempo Synth-Rock Arena Battle BGM
 // Key: D Minor | BPM: 158 | 16-bar seamless loop (256 16th-note steps)
@@ -10,9 +14,6 @@ const BGM_BPM = 158;
 const STEP_SEC = 60 / BGM_BPM / 4; // 16th note duration (~0.0949s)
 const TOTAL_STEPS = 256; // 16 bars * 16 steps
 
-// Chord progression per bar (16 bars):
-// A-section (bars 0..7): Dm - Bb - C - A7 (x2) -> tense competitive buildup
-// B-section (bars 8..15): Gm - Dm - Bb - C - Gm - A7 - Dm - A7 -> heroic arena climax
 const BAR_CHORDS = [
   { root: 38, tones: [50, 53, 57, 62] }, // 0: Dm
   { root: 34, tones: [46, 50, 53, 58] }, // 1: Bb
@@ -32,7 +33,6 @@ const BAR_CHORDS = [
   { root: 33, tones: [45, 49, 52, 57] }, // 15: A7 turnaround
 ];
 
-// Original lead melody events: [stepIndex (0..255), midiNote, durationSteps]
 const LEAD_EVENTS = [
   // Bar 0 (Dm)
   [0, 74, 3], [3, 77, 3], [6, 76, 2], [8, 74, 2], [10, 72, 2], [12, 69, 4],
@@ -43,16 +43,16 @@ const LEAD_EVENTS = [
   // Bar 3 (A7)
   [48, 73, 4], [52, 76, 2], [54, 74, 2], [56, 73, 4], [60, 69, 4],
 
-  // Bar 4 (Dm - energetic variation)
+  // Bar 4 (Dm)
   [64, 74, 2], [66, 76, 2], [68, 77, 4], [72, 81, 3], [75, 79, 3], [78, 77, 2],
   // Bar 5 (Bb)
   [80, 74, 3], [83, 77, 3], [86, 74, 2], [88, 70, 4], [92, 74, 4],
   // Bar 6 (C)
   [96, 76, 3], [99, 79, 3], [102, 77, 2], [104, 76, 2], [106, 74, 2], [108, 72, 4],
-  // Bar 7 (A -> lift into B section)
+  // Bar 7 (A -> lift)
   [112, 73, 6], [118, 76, 2], [120, 79, 4], [124, 81, 4],
 
-  // Bar 8 (Gm - B section climax!)
+  // Bar 8 (Gm - climax)
   [128, 82, 4], [132, 81, 2], [134, 79, 2], [136, 77, 2], [138, 79, 2], [140, 82, 4],
   // Bar 9 (Dm)
   [144, 81, 4], [148, 77, 2], [150, 74, 2], [152, 77, 4], [156, 81, 4],
@@ -61,11 +61,11 @@ const LEAD_EVENTS = [
   // Bar 11 (C)
   [176, 81, 3], [179, 79, 3], [182, 76, 2], [184, 79, 4], [188, 84, 4],
 
-  // Bar 12 (Gm - soaring peak)
+  // Bar 12 (Gm - peak)
   [192, 82, 3], [195, 86, 3], [198, 84, 2], [200, 82, 2], [202, 81, 2], [204, 79, 4],
   // Bar 13 (A7)
   [208, 81, 4], [212, 79, 2], [214, 76, 2], [216, 73, 4], [220, 76, 4],
-  // Bar 14 (Dm - strong resolution)
+  // Bar 14 (Dm)
   [224, 74, 6], [230, 77, 2], [232, 81, 4], [236, 77, 4],
   // Bar 15 (A7 turnaround)
   [240, 76, 3], [243, 79, 3], [246, 76, 2], [248, 73, 4], [252, 76, 2], [254, 73, 2],
@@ -83,12 +83,15 @@ export class SoundFX {
     this.ctx = null;
     this.enabled = true;
     this.unlocked = false;
+    this.iosHtmlAudioUnlocked = false;
+    this.silentAudioEl = null;
 
     // BGM state
     this.bgmEnabled = true;
-    this.bgmVolume = 0.42;
+    this.bgmVolume = 0.55;
     this.bgmDucking = false;
     this.bgmMasterGain = null;
+    this.masterCompressor = null;
     this.noiseBuffer = null;
     this.bgmTimerId = null;
     this.bgmNextStepTime = 0;
@@ -96,17 +99,67 @@ export class SoundFX {
     this.bgmRunning = false;
   }
 
+  configureIosPlaybackSession() {
+    // iOS 17+ Safari AudioSession API: allows Web Audio to play even when iPhone silent switch is ON
+    try {
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch {
+      // Ignore if unsupported
+    }
+
+    // Fallback for older iOS Safari: trigger a tiny silent <audio> element inside user gesture
+    if (!this.iosHtmlAudioUnlocked && typeof Audio !== 'undefined') {
+      try {
+        if (!this.silentAudioEl) {
+          this.silentAudioEl = new Audio(SILENT_WAV_DATA_URI);
+          this.silentAudioEl.setAttribute('playsinline', '');
+          this.silentAudioEl.muted = false;
+        }
+        const p = this.silentAudioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            this.iosHtmlAudioUnlocked = true;
+          }).catch(() => {});
+        } else {
+          this.iosHtmlAudioUnlocked = true;
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
   ensureContext() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        this.ctx.onstatechange = () => {
+          if (this.ctx && this.ctx.state === 'running') {
+            this.unlocked = true;
+            this.updateBgmGain();
+            if (this.bgmEnabled) this.startBgmLoop();
+          }
+        };
+      }
+    }
+    if (this.ctx && !this.masterCompressor) {
+      if (typeof this.ctx.createDynamicsCompressor === 'function') {
+        this.masterCompressor = this.ctx.createDynamicsCompressor();
+        this.masterCompressor.threshold.value = -10;
+        this.masterCompressor.knee.value = 12;
+        this.masterCompressor.ratio.value = 4;
+        this.masterCompressor.connect(this.ctx.destination);
+      } else {
+        this.masterCompressor = this.ctx.destination;
       }
     }
     if (this.ctx && !this.bgmMasterGain) {
       this.bgmMasterGain = this.ctx.createGain();
       this.bgmMasterGain.gain.value = this.getEffectiveBgmGain();
-      this.bgmMasterGain.connect(this.ctx.destination);
+      this.bgmMasterGain.connect(this.masterCompressor);
     }
     if (this.ctx && !this.noiseBuffer) {
       const len = Math.floor(this.ctx.sampleRate * 0.25);
@@ -122,29 +175,39 @@ export class SoundFX {
 
   getEffectiveBgmGain() {
     if (!this.bgmEnabled) return 0;
-    const base = Math.max(0, Math.min(1, this.bgmVolume)) * 0.34;
+    const base = Math.max(0, Math.min(1, this.bgmVolume)) * 0.85;
     return this.bgmDucking ? base * 0.35 : base;
   }
 
   updateBgmGain() {
     if (!this.ctx || !this.bgmMasterGain) return;
-    const now = this.ctx.currentTime;
-    this.bgmMasterGain.gain.setTargetAtTime(this.getEffectiveBgmGain(), now, 0.04);
+    const target = this.getEffectiveBgmGain();
+    try {
+      this.bgmMasterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.03);
+    } catch {
+      this.bgmMasterGain.gain.value = target;
+    }
   }
 
-  unlock() {
+  // MUST be called from a real user gesture (touchstart/touchend/pointerup/click/keydown)
+  unlockFromGesture() {
+    this.configureIosPlaybackSession();
     const ctx = this.ensureContext();
     if (!ctx) return;
 
     if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
       ctx.resume()
         .then(() => {
-          if (this.bgmEnabled) this.startBgmLoop();
+          if (ctx.state === 'running') {
+            this.unlocked = true;
+            this.updateBgmGain();
+            if (this.bgmEnabled) this.startBgmLoop();
+          }
         })
         .catch(() => {});
     }
 
-    // Play a 1-sample silent buffer once on user gesture to reliably unlock iOS Safari Web Audio
+    // Play a 1-sample silent Web Audio buffer inside the gesture callstack
     if (!this.unlocked) {
       try {
         const buffer = ctx.createBuffer(1, 1, 22050);
@@ -152,31 +215,38 @@ export class SoundFX {
         source.buffer = buffer;
         source.connect(ctx.destination);
         source.start(0);
-        this.unlocked = true;
+        if (ctx.state === 'running') {
+          this.unlocked = true;
+        }
       } catch {
         // Retry on next gesture
       }
     }
 
-    if (this.bgmEnabled && ctx.state === 'running') {
-      this.startBgmLoop();
+    if (ctx.state === 'running') {
+      this.unlocked = true;
+      this.updateBgmGain();
+      if (this.bgmEnabled) this.startBgmLoop();
     }
   }
 
-  installAutoUnlock() {
-    this.unlock();
+  // Backward-compatible alias
+  unlock() {
+    this.unlockFromGesture();
+  }
 
+  installAutoUnlock() {
+    // Do NOT create AudioContext before the first user gesture (breaks iOS Safari audio unlock!)
     const onGesture = () => {
-      const ctx = this.ensureContext();
-      if (!ctx) return;
-      if (!this.unlocked || ctx.state !== 'running') {
-        this.unlock();
+      if (!this.enabled && !this.bgmEnabled) return;
+      if (!this.ctx || !this.unlocked || this.ctx.state !== 'running') {
+        this.unlockFromGesture();
       } else if (this.bgmEnabled && !this.bgmRunning) {
         this.startBgmLoop();
       }
     };
 
-    for (const evt of ['touchstart', 'touchend', 'pointerdown', 'keydown', 'click']) {
+    for (const evt of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'keydown', 'click']) {
       window.addEventListener(evt, onGesture, { capture: true, passive: true });
     }
 
@@ -186,7 +256,7 @@ export class SoundFX {
         if (this.ctx && this.ctx.state !== 'running' && (this.enabled || this.bgmEnabled)) {
           this.ctx.resume().catch(() => {});
         }
-        if (this.bgmEnabled) {
+        if (this.bgmEnabled && this.ctx && this.ctx.state === 'running') {
           this.startBgmLoop();
         }
       } else {
@@ -197,17 +267,19 @@ export class SoundFX {
 
   setEnabled(enabled) {
     this.enabled = Boolean(enabled);
-    if (this.enabled) {
-      this.unlock();
-    }
   }
 
-  setBgmEnabled(enabled) {
+  setBgmEnabled(enabled, fromUserGesture = false) {
     this.bgmEnabled = Boolean(enabled);
-    this.updateBgmGain();
+    if (this.ctx) {
+      this.updateBgmGain();
+    }
     if (this.bgmEnabled) {
-      this.unlock();
-      this.startBgmLoop();
+      if (fromUserGesture) {
+        this.unlockFromGesture();
+      } else if (this.ctx && this.ctx.state === 'running') {
+        this.startBgmLoop();
+      }
     } else {
       this.stopBgmLoop();
     }
@@ -225,11 +297,10 @@ export class SoundFX {
 
   startBgmLoop() {
     if (!this.bgmEnabled || this.bgmRunning) return;
-    const ctx = this.ensureContext();
-    if (!ctx || ctx.state !== 'running') return;
+    if (!this.ctx || this.ctx.state !== 'running') return;
 
     this.bgmRunning = true;
-    this.bgmNextStepTime = ctx.currentTime + 0.05;
+    this.bgmNextStepTime = this.ctx.currentTime + 0.04;
     this.updateBgmGain();
 
     const scheduleAheadSec = 0.14;
@@ -237,7 +308,6 @@ export class SoundFX {
       if (!this.bgmRunning || !this.bgmEnabled || !this.ctx || this.ctx.state !== 'running') {
         return;
       }
-      // Recover cleanly if tab paused long enough to drift
       if (this.bgmNextStepTime < this.ctx.currentTime - 0.25) {
         this.bgmNextStepTime = this.ctx.currentTime + 0.04;
       }
@@ -269,7 +339,7 @@ export class SoundFX {
     const beatStep = step % 16;
     const chord = BAR_CHORDS[bar];
 
-    // 1. Driving 8th-note Rock Bass (root + octave punch)
+    // 1. Driving 8th-note Rock Bass
     if (beatStep % 2 === 0) {
       const octaveBoost = beatStep === 6 || beatStep === 14 ? 12 : 0;
       this.playBgmBass(time, midiToFreq(chord.root + octaveBoost), STEP_SEC * 1.75);
@@ -277,9 +347,9 @@ export class SoundFX {
 
     // 2. Crisp 16th-note Arena Arpeggio
     const arpNote = chord.tones[ARP_PATTERN[beatStep]];
-    this.playBgmArp(time, midiToFreq(arpNote + 12), STEP_SEC * 0.85, bar >= 8 ? 0.11 : 0.08);
+    this.playBgmArp(time, midiToFreq(arpNote + 12), STEP_SEC * 0.85, bar >= 8 ? 0.15 : 0.11);
 
-    // 3. Power Chord Stab on downbeat and syncopated beats (0, 6, 10)
+    // 3. Power Chord Stab
     if (beatStep === 0 || beatStep === 6 || beatStep === 10) {
       this.playBgmPadChord(time, chord.tones.slice(0, 3), STEP_SEC * (beatStep === 0 ? 4.2 : 2.5));
     }
@@ -290,20 +360,19 @@ export class SoundFX {
       this.playBgmLead(time, midiToFreq(lead.midi), STEP_SEC * lead.dur * 0.94, bar >= 8);
     }
 
-    // 5. Energetic Arena Drums (Kick / Snare / Hi-hat + Bar 7 & 15 fills)
+    // 5. Energetic Arena Drums
     const isFillBar = bar === 7 || bar === 15;
     if (beatStep === 0 || beatStep === 6 || beatStep === 8 || (beatStep === 14 && !isFillBar)) {
       this.playBgmKick(time);
     }
     if (beatStep === 4 || beatStep === 12) {
-      this.playBgmSnare(time, 0.24);
+      this.playBgmSnare(time, 0.3);
     }
     if (isFillBar && beatStep >= 12) {
-      // Rapid snare fill into next section
-      this.playBgmSnare(time, beatStep === 15 ? 0.28 : 0.18);
+      this.playBgmSnare(time, beatStep === 15 ? 0.34 : 0.22);
     }
     if (beatStep % 2 === 0 || (bar >= 8 && beatStep % 4 === 3)) {
-      this.playBgmHat(time, beatStep % 4 === 2 ? 0.11 : 0.06);
+      this.playBgmHat(time, beatStep % 4 === 2 ? 0.13 : 0.08);
     }
   }
 
@@ -317,13 +386,13 @@ export class SoundFX {
     osc1.type = 'sawtooth';
     osc2.type = 'square';
     osc1.frequency.setValueAtTime(freq, time);
-    osc2.frequency.setValueAtTime(freq * 1.004, time); // Slight detune for thick synth-brass bite
+    osc2.frequency.setValueAtTime(freq * 1.004, time);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(intense ? 3600 : 2800, time);
-    filter.frequency.exponentialRampToValueAtTime(1400, time + duration);
+    filter.frequency.setValueAtTime(intense ? 3800 : 3000, time);
+    filter.frequency.exponentialRampToValueAtTime(1500, time + duration);
 
-    const peak = intense ? 0.21 : 0.17;
+    const peak = intense ? 0.28 : 0.23;
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(peak, time + 0.012);
     gain.gain.setValueAtTime(peak * 0.82, time + Math.max(0.02, duration - 0.03));
@@ -350,11 +419,11 @@ export class SoundFX {
     osc.frequency.setValueAtTime(freq, time);
 
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(620, time);
-    filter.frequency.exponentialRampToValueAtTime(220, time + duration);
+    filter.frequency.setValueAtTime(680, time);
+    filter.frequency.exponentialRampToValueAtTime(240, time + duration);
 
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(0.32, time + 0.008);
+    gain.gain.linearRampToValueAtTime(0.4, time + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
 
     osc.connect(filter);
@@ -388,10 +457,10 @@ export class SoundFX {
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1150, time);
+    filter.frequency.setValueAtTime(1250, time);
 
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(0.095, time + 0.02);
+    gain.gain.linearRampToValueAtTime(0.12, time + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
 
     filter.connect(gain);
@@ -416,7 +485,7 @@ export class SoundFX {
     osc.frequency.setValueAtTime(155, time);
     osc.frequency.exponentialRampToValueAtTime(42, time + 0.11);
 
-    gain.gain.setValueAtTime(0.45, time);
+    gain.gain.setValueAtTime(0.55, time);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
 
     osc.connect(gain);
@@ -425,7 +494,7 @@ export class SoundFX {
     osc.stop(time + 0.14);
   }
 
-  playBgmSnare(time, peak = 0.22) {
+  playBgmSnare(time, peak = 0.28) {
     const ctx = this.ctx;
     if (!this.noiseBuffer) return;
 
@@ -448,7 +517,7 @@ export class SoundFX {
     noise.stop(time + 0.12);
   }
 
-  playBgmHat(time, peak = 0.07) {
+  playBgmHat(time, peak = 0.09) {
     const ctx = this.ctx;
     if (!this.noiseBuffer) return;
 
@@ -473,20 +542,13 @@ export class SoundFX {
   // =====================================================
   // Combat SFX
   // =====================================================
-  playTone(freqStart, freqEnd, duration, type = 'sine', gainPeak = 0.12) {
+  playTone(freqStart, freqEnd, duration, type = 'sine', gainPeak = 0.15) {
     if (!this.enabled) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
+    if (!this.ctx || this.ctx.state !== 'running') return;
 
-    // Never queue oscillators while suspended (prevents stale sound burst when unlocked later)
-    if (ctx.state !== 'running') {
-      ctx.resume().catch(() => {});
-      return;
-    }
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freqStart, now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
@@ -496,35 +558,35 @@ export class SoundFX {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.masterCompressor || this.ctx.destination);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
 
   playCastCue() {
-    this.playTone(540, 880, 0.14, 'triangle', 0.13);
+    this.playTone(540, 880, 0.14, 'triangle', 0.2);
   }
 
   playLeap() {
-    this.playTone(260, 440, 0.13, 'sine', 0.1);
+    this.playTone(260, 440, 0.13, 'sine', 0.15);
   }
 
   playIcePulse(hitIndex = 0) {
     const base = 240 + hitIndex * 65;
-    this.playTone(base, base * 0.45, 0.12, 'sawtooth', 0.075);
+    this.playTone(base, base * 0.45, 0.12, 'sawtooth', 0.11);
   }
 
   playHit() {
-    this.playTone(190, 75, 0.16, 'square', 0.16);
+    this.playTone(190, 75, 0.16, 'square', 0.22);
   }
 
   playAilment() {
-    this.playTone(320, 120, 0.28, 'sawtooth', 0.18);
-    setTimeout(() => this.playTone(170, 85, 0.25, 'square', 0.15), 80);
+    this.playTone(320, 120, 0.28, 'sawtooth', 0.24);
+    setTimeout(() => this.playTone(170, 85, 0.25, 'square', 0.2), 80);
   }
 
   playPerfectDodge() {
-    this.playTone(660, 990, 0.12, 'triangle', 0.12);
-    setTimeout(() => this.playTone(990, 1320, 0.16, 'triangle', 0.11), 75);
+    this.playTone(660, 990, 0.12, 'triangle', 0.18);
+    setTimeout(() => this.playTone(990, 1320, 0.16, 'triangle', 0.16), 75);
   }
 }

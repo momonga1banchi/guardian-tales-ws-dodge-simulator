@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.8.0';
-import { DodgeSimulationEngine } from './engine.js?v=0.8.0';
-import { ArenaRenderer } from './renderer.js?v=0.8.0';
-import { InputManager } from './input.js?v=0.8.0';
-import { SoundFX } from './audio.js?v=0.8.0';
-import { DemoPlayerController } from './demo.js?v=0.8.0';
+} from './config.js?v=0.8.1';
+import { DodgeSimulationEngine } from './engine.js?v=0.8.1';
+import { ArenaRenderer } from './renderer.js?v=0.8.1';
+import { InputManager } from './input.js?v=0.8.1';
+import { SoundFX } from './audio.js?v=0.8.1';
+import { DemoPlayerController } from './demo.js?v=0.8.1';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -646,9 +646,12 @@ document.querySelectorAll('input[type="checkbox"][data-key]').forEach((chk) => {
   chk.addEventListener('change', () => {
     const key = chk.dataset.key;
     engine.updateConfig({ [key]: chk.checked });
-    if (key === 'soundEnabled') sfx.setEnabled(chk.checked);
+    if (key === 'soundEnabled') {
+      sfx.setEnabled(chk.checked);
+      if (chk.checked) sfx.unlockFromGesture();
+    }
     if (key === 'bgmEnabled') {
-      sfx.setBgmEnabled(chk.checked);
+      sfx.setBgmEnabled(chk.checked, true);
       if (btnToggleBgm) {
         btnToggleBgm.classList.toggle('active', chk.checked);
         btnToggleBgm.textContent = chk.checked ? '♪' : '🔇';
@@ -767,7 +770,7 @@ if (btnToggleBgm) {
   btnToggleBgm.addEventListener('click', () => {
     const next = !engine.config.bgmEnabled;
     engine.updateConfig({ bgmEnabled: next });
-    sfx.setBgmEnabled(next);
+    sfx.setBgmEnabled(next, true);
     syncControlsFromConfig();
     saveConfig(engine.config);
   });
