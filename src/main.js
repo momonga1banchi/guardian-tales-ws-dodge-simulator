@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.9.1';
-import { DodgeSimulationEngine } from './engine.js?v=0.9.1';
-import { ArenaRenderer } from './renderer.js?v=0.9.1';
-import { InputManager } from './input.js?v=0.9.1';
-import { SoundFX } from './audio.js?v=0.9.1';
-import { DemoPlayerController } from './demo.js?v=0.9.1';
+} from './config.js?v=0.9.2';
+import { DodgeSimulationEngine } from './engine.js?v=0.9.2';
+import { ArenaRenderer } from './renderer.js?v=0.9.2';
+import { InputManager } from './input.js?v=0.9.2';
+import { SoundFX } from './audio.js?v=0.9.2';
+import { DemoPlayerController } from './demo.js?v=0.9.2';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -89,10 +89,10 @@ function loadSavedConfig() {
       ...parsed,
       touchLayout: mergeTouchLayout(parsed.touchLayout),
     };
-    // Migrate pre-v0.9.0 saved configs cleanly to the new Blue Bullet homage track & its 135 BPM
+    // Migrate pre-v0.9.0 saved configs cleanly to the Blue Bullet homage track & its 138 BPM
     if (!parsed.bgmTrack) {
       merged.bgmTrack = 'blueBullet';
-      merged.bgmBpm = 135;
+      merged.bgmBpm = 138;
     }
     return merged;
   } catch {
@@ -772,7 +772,7 @@ if (selectCameraMode) {
 if (selectBgmTrack) {
   selectBgmTrack.addEventListener('change', () => {
     const track = selectBgmTrack.value;
-    const defaultBpm = track === 'symphonicArena' ? 148 : 135;
+    const defaultBpm = track === 'symphonicArena' ? 148 : 138;
     engine.updateConfig({ bgmTrack: track, bgmBpm: defaultBpm });
     sfx.setBgmTrack(track);
     sfx.setBgmBpm(defaultBpm);
