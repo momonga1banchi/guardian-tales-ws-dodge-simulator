@@ -5,18 +5,21 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.7.0';
-import { DodgeSimulationEngine } from './engine.js?v=0.7.0';
-import { ArenaRenderer } from './renderer.js?v=0.7.0';
-import { InputManager } from './input.js?v=0.7.0';
-import { SoundFX } from './audio.js?v=0.7.0';
-import { DemoPlayerController } from './demo.js?v=0.7.0';
+} from './config.js?v=0.8.0';
+import { DodgeSimulationEngine } from './engine.js?v=0.8.0';
+import { ArenaRenderer } from './renderer.js?v=0.8.0';
+import { InputManager } from './input.js?v=0.8.0';
+import { SoundFX } from './audio.js?v=0.8.0';
+import { DemoPlayerController } from './demo.js?v=0.8.0';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
     { key: 'cameraZoom', label: 'カメラズーム', min: 0.6, max: 1.4, step: 0.05, unit: 'x' },
     { key: 'touchOpacity', label: 'ボタン透過度', min: 0.15, max: 1.0, step: 0.05, unit: '' },
     { key: 'touchScale', label: 'ボタンサイズ', min: 0.7, max: 1.35, step: 0.05, unit: 'x' },
+  ],
+  'sliders-audio': [
+    { key: 'bgmVolume', label: 'BGM音量', min: 0, max: 1.0, step: 0.05, unit: '' },
   ],
   'sliders-ws-leap': [
     { key: 'wsCooldownSec', label: 'WSクールタイム', min: 1.5, max: 9.0, step: 0.1, unit: 's' },
@@ -99,7 +102,7 @@ function saveConfig(cfg) {
 }
 
 function formatSliderValue(key, val, step, unit) {
-  if (key === 'touchOpacity') {
+  if (key === 'touchOpacity' || key === 'bgmVolume') {
     return `${Math.round(Number(val) * 100)}%`;
   }
   const decimals = step < 0.1 ? 2 : step < 1 ? 1 : 0;
@@ -189,6 +192,8 @@ function installMobileTouchGuards(stageWrapper, touchOverlayEl) {
 const config = loadSavedConfig();
 const sfx = new SoundFX();
 sfx.setEnabled(config.soundEnabled);
+sfx.setBgmEnabled(config.bgmEnabled);
+sfx.setBgmVolume(config.bgmVolume);
 sfx.installAutoUnlock();
 
 const canvas = document.getElementById('arena-canvas');
@@ -257,6 +262,7 @@ const hudLagBadge = document.getElementById('hud-lag-badge');
 const bottomLagReadout = document.getElementById('bottom-lag-readout');
 const historyStrip = document.getElementById('history-strip');
 const btnPause = document.getElementById('btn-pause');
+const btnToggleBgm = document.getElementById('btn-toggle-bgm');
 const btnDemo = document.getElementById('btn-demo');
 const btnDemoFooter = document.getElementById('btn-demo-footer');
 const btnDemoStop = document.getElementById('btn-demo-stop');
@@ -404,6 +410,7 @@ function togglePause() {
   engine.paused = !engine.paused;
   btnPause.textContent = engine.paused ? '▶' : '⏸';
   btnPause.classList.toggle('active', engine.paused);
+  sfx.setBgmDucking(engine.paused);
 }
 
 function applyTouchCustomization() {
@@ -587,6 +594,9 @@ for (const [containerId, defs] of Object.entries(SLIDER_GROUPS)) {
       if (def.key === 'touchOpacity' || def.key === 'touchScale') {
         applyTouchCustomization();
       }
+      if (def.key === 'bgmVolume') {
+        sfx.setBgmVolume(num);
+      }
       saveConfig(engine.config);
     });
 
@@ -611,6 +621,12 @@ function syncControlsFromConfig() {
   input.setMoveDirectionMode(engine.config.moveDirectionMode || '8way');
   input.setFixedPad(engine.config.touchFixedPad !== false);
   sfx.setEnabled(engine.config.soundEnabled);
+  sfx.setBgmEnabled(engine.config.bgmEnabled);
+  sfx.setBgmVolume(engine.config.bgmVolume);
+  if (btnToggleBgm) {
+    btnToggleBgm.classList.toggle('active', Boolean(engine.config.bgmEnabled));
+    btnToggleBgm.textContent = engine.config.bgmEnabled ? '♪' : '🔇';
+  }
   applyTouchCustomization();
 
   for (const [key, entry] of sliderElements.entries()) {
@@ -631,6 +647,13 @@ document.querySelectorAll('input[type="checkbox"][data-key]').forEach((chk) => {
     const key = chk.dataset.key;
     engine.updateConfig({ [key]: chk.checked });
     if (key === 'soundEnabled') sfx.setEnabled(chk.checked);
+    if (key === 'bgmEnabled') {
+      sfx.setBgmEnabled(chk.checked);
+      if (btnToggleBgm) {
+        btnToggleBgm.classList.toggle('active', chk.checked);
+        btnToggleBgm.textContent = chk.checked ? '♪' : '🔇';
+      }
+    }
     if (key === 'touchFixedPad') input.setFixedPad(chk.checked);
     saveConfig(engine.config);
   });
@@ -739,6 +762,16 @@ document.getElementById('btn-reset').addEventListener('click', () => {
 document.getElementById('btn-toggle-touch').addEventListener('click', () => {
   touchOverlay.classList.toggle('visible');
 });
+
+if (btnToggleBgm) {
+  btnToggleBgm.addEventListener('click', () => {
+    const next = !engine.config.bgmEnabled;
+    engine.updateConfig({ bgmEnabled: next });
+    sfx.setBgmEnabled(next);
+    syncControlsFromConfig();
+    saveConfig(engine.config);
+  });
+}
 
 if (btnFullscreen) {
   btnFullscreen.addEventListener('click', () => {

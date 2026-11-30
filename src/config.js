@@ -1,4 +1,4 @@
-export const APP_VERSION = 'v0.7.0';
+export const APP_VERSION = 'v0.8.0';
 export const FIXED_FPS = 60;
 export const FIXED_DT = 1 / FIXED_FPS;
 
@@ -133,6 +133,8 @@ export const DEFAULT_CONFIG = {
   showLagGhost: true,
   showTrails: true,
   soundEnabled: true,
+  bgmEnabled: true,
+  bgmVolume: 0.42,
 };
 
 export const PRESETS = {
