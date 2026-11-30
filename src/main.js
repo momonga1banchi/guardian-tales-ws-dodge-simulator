@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.8.1';
-import { DodgeSimulationEngine } from './engine.js?v=0.8.1';
-import { ArenaRenderer } from './renderer.js?v=0.8.1';
-import { InputManager } from './input.js?v=0.8.1';
-import { SoundFX } from './audio.js?v=0.8.1';
-import { DemoPlayerController } from './demo.js?v=0.8.1';
+} from './config.js?v=0.8.2';
+import { DodgeSimulationEngine } from './engine.js?v=0.8.2';
+import { ArenaRenderer } from './renderer.js?v=0.8.2';
+import { InputManager } from './input.js?v=0.8.2';
+import { SoundFX } from './audio.js?v=0.8.2';
+import { DemoPlayerController } from './demo.js?v=0.8.2';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -20,6 +20,7 @@ const SLIDER_GROUPS = {
   ],
   'sliders-audio': [
     { key: 'bgmVolume', label: 'BGM音量', min: 0, max: 1.0, step: 0.05, unit: '' },
+    { key: 'bgmBpm', label: 'BGMテンポ (BPM)', min: 100, max: 200, step: 1, unit: ' BPM' },
   ],
   'sliders-ws-leap': [
     { key: 'wsCooldownSec', label: 'WSクールタイム', min: 1.5, max: 9.0, step: 0.1, unit: 's' },
@@ -194,6 +195,7 @@ const sfx = new SoundFX();
 sfx.setEnabled(config.soundEnabled);
 sfx.setBgmEnabled(config.bgmEnabled);
 sfx.setBgmVolume(config.bgmVolume);
+sfx.setBgmBpm(config.bgmBpm);
 sfx.installAutoUnlock();
 
 const canvas = document.getElementById('arena-canvas');
@@ -597,6 +599,9 @@ for (const [containerId, defs] of Object.entries(SLIDER_GROUPS)) {
       if (def.key === 'bgmVolume') {
         sfx.setBgmVolume(num);
       }
+      if (def.key === 'bgmBpm') {
+        sfx.setBgmBpm(num);
+      }
       saveConfig(engine.config);
     });
 
@@ -623,6 +628,7 @@ function syncControlsFromConfig() {
   sfx.setEnabled(engine.config.soundEnabled);
   sfx.setBgmEnabled(engine.config.bgmEnabled);
   sfx.setBgmVolume(engine.config.bgmVolume);
+  sfx.setBgmBpm(engine.config.bgmBpm);
   if (btnToggleBgm) {
     btnToggleBgm.classList.toggle('active', Boolean(engine.config.bgmEnabled));
     btnToggleBgm.textContent = engine.config.bgmEnabled ? '♪' : '🔇';
@@ -773,6 +779,36 @@ if (btnToggleBgm) {
     sfx.setBgmEnabled(next, true);
     syncControlsFromConfig();
     saveConfig(engine.config);
+  });
+}
+
+// Tap Tempo button so user can match exact original track BPM in 3-4 taps
+const btnTapTempo = document.getElementById('btn-tap-tempo');
+if (btnTapTempo) {
+  let tapTimes = [];
+  btnTapTempo.addEventListener('click', () => {
+    const now = performance.now();
+    if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 1800) {
+      tapTimes = [];
+    }
+    tapTimes.push(now);
+    if (tapTimes.length > 6) tapTimes.shift();
+
+    if (tapTimes.length >= 2) {
+      let sum = 0;
+      for (let i = 1; i < tapTimes.length; i++) {
+        sum += tapTimes[i] - tapTimes[i - 1];
+      }
+      const avgMs = sum / (tapTimes.length - 1);
+      const bpm = Math.max(100, Math.min(200, Math.round(60000 / avgMs)));
+      engine.updateConfig({ bgmBpm: bpm });
+      sfx.setBgmBpm(bpm);
+      syncControlsFromConfig();
+      saveConfig(engine.config);
+      btnTapTempo.textContent = `🥁 タップ計測中: ${bpm} BPM`;
+    } else {
+      btnTapTempo.textContent = '🥁 リズムに合わせて連続タップ…';
+    }
   });
 }
 
