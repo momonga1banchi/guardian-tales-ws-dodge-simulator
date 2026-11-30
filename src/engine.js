@@ -1,4 +1,4 @@
-import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.10.3';
+import { ARENA_MAPS, FIXED_DT, FIXED_FPS } from './config.js?v=0.11.0';
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));

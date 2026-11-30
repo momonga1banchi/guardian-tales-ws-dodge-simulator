@@ -18,6 +18,23 @@ export class ArenaRenderer {
     this.camX = null;
     this.camY = null;
     this.lastMapId = null;
+
+    // Character sprite animation state
+    this.animTick = 0;
+    this.lastEngineFrame = -1;
+    this.playerWalkPhase = 0;
+    this.daisyWalkPhase = 0;
+    this.playerFaceSign = 1;
+    this.daisyFaceSign = -1;
+    this.playerSpeedNorm = 0;
+    this.daisySpeedNorm = 0;
+    this.prevPlayerX = null;
+    this.prevPlayerY = null;
+    this.prevDaisyX = null;
+    this.prevDaisyY = null;
+    this.tauntTimer = 0;
+    this.lastPerfectDodges = 0;
+    this.dustParticles = [];
   }
 
   resize(map) {
@@ -161,6 +178,8 @@ export class ArenaRenderer {
     const visualDaisy = engine.getVisualDaisy();
     const trueDaisy = engine.daisy;
 
+    this.updateCharacterAnimations(engine, visualDaisy);
+
     // Range ring around Daisy
     if (cfg.showRangeRing) {
       this.drawRangeRings(ctx, visualDaisy, cfg);
@@ -181,6 +200,9 @@ export class ArenaRenderer {
 
     // Active multi-hit ice pillar pulses
     this.drawPulses(ctx, engine, cfg);
+
+    // Run/stomp dust particles behind feet
+    this.drawDustParticles(ctx);
 
     // Entities sorted by Y for crisp 2.5D depth
     const drawList = [
@@ -581,6 +603,115 @@ export class ArenaRenderer {
     }
   }
 
+  updateCharacterAnimations(engine, visualDaisy) {
+    const p = engine.player;
+    const d = visualDaisy;
+    const frameAdvanced = engine.frameCount !== this.lastEngineFrame;
+
+    if (this.prevPlayerX === null) {
+      this.prevPlayerX = p.x;
+      this.prevPlayerY = p.y;
+      this.prevDaisyX = d.x;
+      this.prevDaisyY = d.y;
+      this.lastPerfectDodges = engine.stats.perfectDodges;
+    }
+
+    // Track horizontal facing with clean hysteresis (prevents flickering on pure vertical runs)
+    const pCos = Math.cos(p.facing);
+    if (pCos > 0.15) this.playerFaceSign = 1;
+    else if (pCos < -0.15) this.playerFaceSign = -1;
+
+    const dCos = Math.cos(d.facing);
+    if (dCos > 0.15) this.daisyFaceSign = 1;
+    else if (dCos < -0.15) this.daisyFaceSign = -1;
+
+    if (!frameAdvanced) return;
+    const deltaFrames = clamp(engine.frameCount - this.lastEngineFrame, 1, 6);
+    this.lastEngineFrame = engine.frameCount;
+    this.animTick += deltaFrames;
+
+    // Celebrate Perfect Dodge with extra-smug taunt face!
+    if (engine.stats.perfectDodges > this.lastPerfectDodges) {
+      this.tauntTimer = 85;
+    }
+    this.lastPerfectDodges = engine.stats.perfectDodges;
+    if (this.tauntTimer > 0) this.tauntTimer = Math.max(0, this.tauntTimer - deltaFrames);
+
+    // Player movement speed & walk cycle
+    const pMove = Math.hypot(p.x - this.prevPlayerX, p.y - this.prevPlayerY);
+    const pVel = Math.hypot(p.vx, p.vy);
+    const pNorm = clamp(Math.max(pVel / 5.0, (pMove / deltaFrames) * 14), 0, 1.35);
+    this.playerSpeedNorm += (pNorm - this.playerSpeedNorm) * 0.35;
+    if (p.stunTimer > 0) {
+      this.playerWalkPhase += 0.42 * deltaFrames;
+    } else if (this.playerSpeedNorm > 0.08) {
+      this.playerWalkPhase += (0.24 + this.playerSpeedNorm * 0.22) * deltaFrames;
+      // Comical sneaker dust puffs while dashing!
+      if (p.isDashing && this.animTick % 5 === 0) {
+        this.dustParticles.push({
+          x: p.x - Math.cos(p.facing) * 0.22 + (Math.random() - 0.5) * 0.16,
+          y: p.y - Math.sin(p.facing) * 0.22 + (Math.random() - 0.5) * 0.12,
+          r: 0.13 + Math.random() * 0.07,
+          age: 0,
+          maxAge: 16,
+          color: 'rgba(235, 255, 245, 0.72)',
+        });
+      }
+    }
+
+    // Daisy (Blue Oni) movement speed & heavy stomping walk cycle
+    const dMove = Math.hypot(d.x - this.prevDaisyX, d.y - this.prevDaisyY);
+    const dNorm = d.state === 'IDLE' ? clamp((dMove / deltaFrames) * 16, 0, 1.25) : 0;
+    this.daisySpeedNorm += (dNorm - this.daisySpeedNorm) * 0.32;
+    if (d.state === 'IDLE' && this.daisySpeedNorm > 0.08) {
+      this.daisyWalkPhase += (0.2 + this.daisySpeedNorm * 0.17) * deltaFrames;
+      if (this.animTick % 8 === 0) {
+        this.dustParticles.push({
+          x: d.x + (Math.random() - 0.5) * 0.24,
+          y: d.y + 0.1,
+          r: 0.16 + Math.random() * 0.08,
+          age: 0,
+          maxAge: 18,
+          color: 'rgba(180, 225, 255, 0.55)',
+        });
+      }
+    }
+
+    // Update dust particles
+    for (let i = this.dustParticles.length - 1; i >= 0; i--) {
+      const pt = this.dustParticles[i];
+      pt.age += deltaFrames;
+      if (pt.age >= pt.maxAge) {
+        this.dustParticles.splice(i, 1);
+      }
+    }
+
+    this.prevPlayerX = p.x;
+    this.prevPlayerY = p.y;
+    this.prevDaisyX = d.x;
+    this.prevDaisyY = d.y;
+  }
+
+  drawDustParticles(ctx) {
+    if (this.dustParticles.length === 0) return;
+    const ts = this.tileSize;
+    ctx.save();
+    for (const pt of this.dustParticles) {
+      const t = pt.age / pt.maxAge;
+      const sx = this.toScreenX(pt.x);
+      const sy = this.toScreenY(pt.y) - t * 6;
+      ctx.globalAlpha = Math.max(0, 1 - t);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(sx, sy, pt.r * ts * (0.75 + t * 0.65), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // =====================================================
+  // PLAYER: Smug, Cocky, Taunting Afro Middle-Aged Guy!
+  // =====================================================
   drawPlayer(ctx, engine, cfg) {
     const p = engine.player;
     const ts = this.tileSize;
@@ -588,84 +719,395 @@ export class ArenaRenderer {
     const sy = this.toScreenY(p.y);
     const liftY = p.airborneZ * ts * 0.65;
     const rPx = cfg.playerRadius * ts;
+    const u = Math.max(15, rPx);
+
+    const isStunned = p.stunTimer > 0;
+    const isHit = p.hitFlashTimer > 0;
+    const isPanic = isStunned || isHit;
+    const isTaunting = !isPanic && (this.tauntTimer > 0 || (p.isDashing && engine.daisy.state !== 'IDLE'));
+    const speed = this.playerSpeedNorm;
+    const phase = this.playerWalkPhase;
+    const face = this.playerFaceSign;
 
     ctx.save();
 
-    // Ground shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    // 1. Ground shadow
+    const shScale = Math.max(0.55, 1 - p.airborneZ * 0.25);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     ctx.beginPath();
-    ctx.ellipse(sx, sy + 3, rPx * 0.96, rPx * 0.55, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, sy + 3, rPx * 1.02 * shScale, rPx * 0.56 * shScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Exact hurtbox outline
+    // 2. Exact ground hurtbox ring (always matches true collision circle!)
     if (cfg.showHitboxes) {
-      ctx.strokeStyle = '#0e1a14';
+      ctx.strokeStyle = 'rgba(10, 20, 16, 0.85)';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(sx, sy, rPx, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = p.hitFlashTimer > 0 ? '#ff5d73' : '#4ef0a3';
+      ctx.strokeStyle = isHit ? '#ff5d73' : '#4ef0a3';
       ctx.lineWidth = 1.8;
       ctx.stroke();
     }
 
-    // Dash wind ring
-    if (p.isDashing && p.stunTimer <= 0) {
-      ctx.strokeStyle = 'rgba(78, 240, 163, 0.8)';
-      ctx.lineWidth = 3;
+    // Dash speed ring around feet
+    if (p.isDashing && !isStunned) {
+      ctx.strokeStyle = 'rgba(78, 240, 163, 0.68)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(sx, sy - liftY, rPx * 1.16, 0, Math.PI * 2);
+      ctx.ellipse(sx, sy + 1, rPx * 1.2, rPx * 0.68, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Character body
-    const bodyColor =
-      p.hitFlashTimer > 0
-        ? '#ff4d6d'
-        : p.stunTimer > 0
-          ? '#ff8599'
-          : p.isAttacking
-            ? '#f59f00'
-            : '#20c997';
+    // 3. Animated Sprite Body
+    const idleBob = Math.sin(this.animTick * 0.14) * u * 0.04;
+    const runBounce = isStunned ? 0 : Math.abs(Math.sin(phase)) * u * (p.isDashing ? 0.22 : 0.13) * Math.min(1, speed + 0.15);
+    const bodyBaseY = sy - liftY - runBounce + idleBob;
+    const lean = isStunned
+      ? Math.sin(phase * 1.6) * 0.45
+      : face * speed * (p.isDashing ? 0.14 : 0.08);
 
-    ctx.fillStyle = bodyColor;
+    ctx.save();
+    ctx.translate(sx, bodyBaseY);
+    ctx.rotate(lean);
+    ctx.scale(face, 1);
+
+    const legSwing = Math.sin(phase) * u * 0.36 * (isStunned ? 1.1 : Math.min(1.1, speed));
+    const armSwing = Math.sin(phase) * u * 0.34 * Math.min(1.1, speed);
+
+    // --- Back Leg & Sneaker ---
+    ctx.strokeStyle = '#121822';
+    ctx.lineWidth = Math.max(2, u * 0.1);
+    ctx.fillStyle = '#25426b';
     ctx.beginPath();
-    ctx.arc(sx, sy - liftY, rPx * 0.86, 0, Math.PI * 2);
+    ctx.ellipse(-u * 0.16 - legSwing * 0.7, -u * 0.06, u * 0.17, u * 0.24, -legSwing * 0.02, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.strokeStyle = '#0f211a';
-    ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.strokeStyle = '#eafff5';
-    ctx.lineWidth = 1.4;
+    // Sneaker
+    ctx.fillStyle = '#e03131';
+    ctx.beginPath();
+    ctx.ellipse(-u * 0.12 - legSwing * 0.85, u * 0.08, u * 0.22, u * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
 
-    // Facing pointer
-    const fx = sx + Math.cos(p.facing) * rPx * 0.92;
-    const fy = sy - liftY + Math.sin(p.facing) * rPx * 0.92;
+    // --- Front Leg & Sneaker ---
+    ctx.fillStyle = '#335c94';
+    ctx.beginPath();
+    ctx.ellipse(u * 0.18 + legSwing * 0.7, -u * 0.05, u * 0.17, u * 0.24, legSwing * 0.02, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ff4d4d';
+    ctx.beginPath();
+    ctx.ellipse(u * 0.24 + legSwing * 0.85, u * 0.09, u * 0.23, u * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // White sneaker sole accent
     ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#11221b';
-    ctx.lineWidth = 1.5;
+    ctx.fillRect(u * 0.06 + legSwing * 0.85, u * 0.11, u * 0.34, u * 0.05);
+
+    // --- Back Arm (pumping or flailing in panic!) ---
+    ctx.fillStyle = isHit ? '#ff6b81' : '#159870';
     ctx.beginPath();
-    ctx.arc(fx, fy, Math.max(3.5, rPx * 0.22), 0, Math.PI * 2);
+    if (isPanic) {
+      ctx.ellipse(-u * 0.56, -u * 0.92 + Math.cos(phase) * u * 0.15, u * 0.16, u * 0.28, -0.7, 0, Math.PI * 2);
+    } else {
+      ctx.ellipse(-u * 0.44 - armSwing * 0.45, -u * 0.52, u * 0.15, u * 0.27, 0.35 + armSwing * 0.03, 0, Math.PI * 2);
+    }
     ctx.fill();
     ctx.stroke();
+
+    // --- Middle-Aged Dad-Bod Retro Tracksuit Torso ---
+    const suitMain = isHit ? '#ff526d' : p.isAttacking ? '#f59f00' : '#1ec28e';
+    ctx.fillStyle = suitMain;
+    ctx.beginPath();
+    ctx.ellipse(0, -u * 0.54, u * 0.54, u * 0.46, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Retro white racing stripes on tracksuit
+    ctx.strokeStyle = '#fff9db';
+    ctx.lineWidth = Math.max(1.8, u * 0.09);
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.36, -u * 0.78);
+    ctx.lineTo(-u * 0.36, -u * 0.26);
+    ctx.moveTo(u * 0.36, -u * 0.78);
+    ctx.lineTo(u * 0.36, -u * 0.26);
+    ctx.stroke();
+
+    // Open tracksuit V-neck chest + bouncing Gold Chain Medallion!
+    ctx.fillStyle = '#f2b585';
+    ctx.strokeStyle = '#121822';
+    ctx.lineWidth = Math.max(1.4, u * 0.07);
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.14, -u * 0.92);
+    ctx.lineTo(u * 0.18, -u * 0.92);
+    ctx.lineTo(u * 0.04, -u * 0.56);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold chain & flashy medallion
+    const chainBounce = Math.sin(phase * 2) * u * 0.05;
+    ctx.strokeStyle = '#ffd43b';
+    ctx.lineWidth = Math.max(1.5, u * 0.07);
+    ctx.beginPath();
+    ctx.arc(u * 0.03, -u * 0.72 + chainBounce, u * 0.13, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.arc(u * 0.03, -u * 0.57 + chainBounce, u * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // --- Front Arm (Taunting Beckoning Wave / Cheeky Attack Punch / Panic Flail!) ---
+    ctx.strokeStyle = '#121822';
+    ctx.lineWidth = Math.max(2, u * 0.095);
+    ctx.fillStyle = suitMain;
+    const wave = Math.sin(this.animTick * 0.36) * u * 0.12;
+    if (isPanic) {
+      ctx.beginPath();
+      ctx.ellipse(u * 0.54, -u * 0.95 - Math.cos(phase) * u * 0.15, u * 0.16, u * 0.28, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f2b585';
+      ctx.beginPath();
+      ctx.arc(u * 0.66, -u * 1.18 - Math.cos(phase) * u * 0.15, u * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (p.isAttacking) {
+      // Cheeky extended slap/poke arm!
+      ctx.beginPath();
+      ctx.ellipse(u * 0.66, -u * 0.62, u * 0.32, u * 0.14, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f2b585';
+      ctx.beginPath();
+      ctx.arc(u * 0.96, -u * 0.64, u * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Cocky "come at me / beckoning taunt" raised hand!
+      const tauntRaise = isTaunting ? -u * 0.24 : 0;
+      ctx.beginPath();
+      ctx.ellipse(u * 0.46 + armSwing * 0.3, -u * 0.62 + tauntRaise, u * 0.16, u * 0.26, -0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Waving hand doing cheeky "おいでおいで" gesture!
+      ctx.fillStyle = '#f2b585';
+      ctx.beginPath();
+      ctx.arc(u * 0.62 + armSwing * 0.3 + wave * 0.4, -u * 0.8 + tauntRaise + wave * 0.6, u * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // --- HUGE BOUNCY CLOUD AFRO (巨大アフロ!!) ---
+    const afroJiggleX = clamp(-p.vx * face * 0.6, -u * 0.16, u * 0.16);
+    const afroJiggleY = Math.sin(phase * 2) * u * 0.05 * Math.min(1, speed);
+    const afroCx = -u * 0.04 + afroJiggleX;
+    const afroCy = -u * 1.56 + afroJiggleY;
+    const afroR = u * 0.78;
+
+    // Bright Yellow Afro Pick Comb sticking out jauntily!
+    ctx.save();
+    ctx.translate(afroCx - afroR * 0.72, afroCy - afroR * 0.52);
+    ctx.rotate(-0.65);
+    ctx.fillStyle = '#ffd43b';
+    ctx.strokeStyle = '#141414';
+    ctx.lineWidth = Math.max(1.5, u * 0.07);
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(-u * 0.18, -u * 0.28, u * 0.36, u * 0.28, 3) : ctx.rect(-u * 0.18, -u * 0.28, u * 0.36, u * 0.28);
+    ctx.fill();
+    ctx.stroke();
+    // Comb teeth
+    ctx.fillRect(-u * 0.14, 0, u * 0.06, u * 0.18);
+    ctx.fillRect(-u * 0.03, 0, u * 0.06, u * 0.18);
+    ctx.fillRect(u * 0.08, 0, u * 0.06, u * 0.18);
+    ctx.restore();
+
+    // Fluffy scalloped Afro cloud (7 overlapping puffs with crisp cartoon outline)
+    const puffs = [
+      { ox: 0, oy: 0, r: afroR * 0.92 },
+      { ox: -afroR * 0.56, oy: -afroR * 0.18, r: afroR * 0.52 },
+      { ox: afroR * 0.54, oy: -afroR * 0.2, r: afroR * 0.52 },
+      { ox: -afroR * 0.36, oy: -afroR * 0.56, r: afroR * 0.52 },
+      { ox: afroR * 0.34, oy: -afroR * 0.58, r: afroR * 0.5 },
+      { ox: 0, oy: -afroR * 0.68, r: afroR * 0.52 },
+      { ox: -afroR * 0.54, oy: afroR * 0.24, r: afroR * 0.44 },
+      { ox: afroR * 0.48, oy: afroR * 0.22, r: afroR * 0.42 },
+    ];
+    // Dark outline pass
+    ctx.fillStyle = '#090b10';
+    for (const pf of puffs) {
+      ctx.beginPath();
+      ctx.arc(afroCx + pf.ox, afroCy + pf.oy, pf.r + Math.max(2, u * 0.09), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Rich dark charcoal Afro fill pass
+    ctx.fillStyle = '#212330';
+    for (const pf of puffs) {
+      ctx.beginPath();
+      ctx.arc(afroCx + pf.ox, afroCy + pf.oy, pf.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Glossy Afro curl highlight
+    ctx.strokeStyle = 'rgba(130, 145, 195, 0.45)';
+    ctx.lineWidth = Math.max(2, u * 0.1);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(afroCx - afroR * 0.15, afroCy - afroR * 0.28, afroR * 0.52, Math.PI * 1.12, Math.PI * 1.65);
+    ctx.stroke();
+
+    // --- MIDDLE-AGED SMUG / TAUNTING OSSAN FACE (生意気なおっさん顔!!) ---
+    const headX = u * 0.08;
+    const headY = -u * 1.24 + afroJiggleY * 0.5;
+    const headR = u * 0.48;
+
+    // Face skin
+    ctx.fillStyle = isHit ? '#ff99a8' : '#f4ba8a';
+    ctx.strokeStyle = '#121822';
+    ctx.lineWidth = Math.max(2, u * 0.09);
+    ctx.beginPath();
+    ctx.ellipse(headX, headY, headR * 1.04, headR * 0.94, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Classic Middle-Aged Blue-Gray 5-o'clock Stubble Beard (青ヒゲ!!)
+    ctx.fillStyle = 'rgba(72, 92, 118, 0.36)';
+    ctx.beginPath();
+    ctx.arc(headX + u * 0.04, headY + u * 0.06, headR * 0.92, 0.18, Math.PI - 0.18);
+    ctx.closePath();
+    ctx.fill();
+    // Stubble dots
+    ctx.fillStyle = 'rgba(35, 45, 62, 0.65)';
+    for (const [dx, dy] of [[-0.14, 0.28], [0.02, 0.34], [0.18, 0.3], [0.28, 0.18], [-0.22, 0.18]]) {
+      ctx.beginPath();
+      ctx.arc(headX + u * dx, headY + u * dy, Math.max(1, u * 0.032), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (isPanic) {
+      // HILARIOUS PANIC / HIT FACE! (😱)
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#121822';
+      ctx.lineWidth = Math.max(1.5, u * 0.07);
+      // Wide shocked eyes
+      ctx.beginPath();
+      ctx.arc(headX - u * 0.12, headY - u * 0.06, u * 0.14, 0, Math.PI * 2);
+      ctx.arc(headX + u * 0.22, headY - u * 0.06, u * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Tiny panicked pupils
+      ctx.fillStyle = '#121822';
+      ctx.beginPath();
+      ctx.arc(headX - u * 0.12, headY - u * 0.06, u * 0.045, 0, Math.PI * 2);
+      ctx.arc(headX + u * 0.22, headY - u * 0.06, u * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+      // Screaming open mouth
+      ctx.fillStyle = '#7a1224';
+      ctx.beginPath();
+      ctx.ellipse(headX + u * 0.06, headY + u * 0.22, u * 0.18, u * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Flying cyan sweat drop
+      ctx.fillStyle = '#66e0ff';
+      ctx.beginPath();
+      ctx.ellipse(headX - u * 0.44, headY - u * 0.22, u * 0.07, u * 0.13, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // ULTRA-SMUG, COCKY TAUNTING OSSAN FACE! (😏 / 😝)
+      // Half-lidded sly eyes (white lower crescent + heavy smug eyelids!)
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#121822';
+      ctx.lineWidth = Math.max(1.4, u * 0.065);
+      // Left eye
+      ctx.beginPath();
+      ctx.ellipse(headX - u * 0.11, headY - u * 0.04, u * 0.13, u * 0.09, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Right eye
+      ctx.beginPath();
+      ctx.ellipse(headX + u * 0.23, headY - u * 0.05, u * 0.13, u * 0.09, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Side-eye smug pupils looking slyly!
+      ctx.fillStyle = '#121822';
+      ctx.beginPath();
+      ctx.arc(headX - u * 0.06, headY - u * 0.02, u * 0.05, 0, Math.PI * 2);
+      ctx.arc(headX + u * 0.28, headY - u * 0.03, u * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cocky asymmetrical thick middle-aged eyebrows (left lowered, right arched high!)
+      ctx.strokeStyle = '#1a1c24';
+      ctx.lineWidth = Math.max(2.2, u * 0.105);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(headX - u * 0.25, headY - u * 0.17);
+      ctx.lineTo(headX + u * 0.02, headY - u * 0.11);
+      ctx.moveTo(headX + u * 0.11, headY - u * 0.22);
+      ctx.quadraticCurveTo(headX + u * 0.24, headY - u * 0.3, headX + u * 0.37, headY - u * 0.17);
+      ctx.stroke();
+
+      // Cheeky thin ossan mustache!
+      ctx.fillStyle = '#222430';
+      ctx.beginPath();
+      ctx.ellipse(headX + u * 0.06, headY + u * 0.11, u * 0.18, u * 0.045, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lopsided super-cocky SMIRK (ニヤリ) with gleaming white teeth!
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#121822';
+      ctx.lineWidth = Math.max(1.4, u * 0.065);
+      ctx.beginPath();
+      ctx.moveTo(headX - u * 0.1, headY + u * 0.2);
+      ctx.quadraticCurveTo(headX + u * 0.12, headY + u * 0.24, headX + u * 0.32, headY + u * 0.13);
+      ctx.quadraticCurveTo(headX + u * 0.18, headY + u * 0.33, headX - u * 0.1, headY + u * 0.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Cheeky pink taunting tongue sticking out when dodging/celebrating!
+      if (isTaunting) {
+        ctx.fillStyle = '#ff6b8b';
+        ctx.beginPath();
+        ctx.ellipse(headX + u * 0.2, headY + u * 0.28, u * 0.09, u * 0.11, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore(); // end player sprite transform
+
+    // Tiny golden twinkle sparkle near his smug grin during taunt!
+    if (isTaunting && this.animTick % 14 < 8) {
+      const spX = sx + face * u * 0.62;
+      const spY = bodyBaseY - u * 1.12;
+      ctx.strokeStyle = '#fff3bf';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(spX - 5, spY);
+      ctx.lineTo(spX + 5, spY);
+      ctx.moveTo(spX, spY - 5);
+      ctx.lineTo(spX, spY + 5);
+      ctx.stroke();
+    }
 
     // Nameplate
-    ctx.font = '800 11px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '800 10.5px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#0b101b';
-    ctx.fillText('YOU', sx + 1, sy - liftY + rPx + 15);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('YOU', sx, sy - liftY + rPx + 14);
+    ctx.fillText('アフロおっさん', sx + 1, sy + rPx + 14);
+    ctx.fillStyle = '#eafff5';
+    ctx.fillText('アフロおっさん', sx, sy + rPx + 13);
 
-    // Overhead ailment bar
+    // Overhead ailment bar (clears the tall Afro cleanly!)
     if (p.ailment > 0 || p.stunTimer > 0) {
-      const barW = Math.max(42, ts * 1.05);
+      const barW = Math.max(44, ts * 1.05);
       const barH = 6;
       const bx = sx - barW / 2;
-      const by = sy - liftY - rPx - 16;
+      const by = bodyBaseY - u * 2.55;
 
       ctx.fillStyle = 'rgba(10, 14, 22, 0.9)';
       ctx.fillRect(bx - 1.5, by - 1.5, barW + 3, barH + 3);
@@ -678,6 +1120,9 @@ export class ArenaRenderer {
     ctx.restore();
   }
 
+  // =====================================================
+  // DAISY: Ripped, Super-Muscular Blue Oni (ムキムキマッチョ青鬼)!
+  // =====================================================
   drawDaisy(ctx, visualDaisy, trueDaisy, cfg) {
     const d = visualDaisy;
     const ts = this.tileSize;
@@ -686,89 +1131,395 @@ export class ArenaRenderer {
     const rPx = cfg.daisyRadius * ts;
     const liftY = d.z * ts * 0.55;
     const airScale = 1 + d.z * 0.14;
+    const u = Math.max(18, rPx * airScale);
+
+    const face = this.daisyFaceSign;
+    const phase = this.daisyWalkPhase;
+    const speed = this.daisySpeedNorm;
+    const isStartup = d.state === 'STARTUP';
+    const isLeap = d.state === 'LEAP';
+    const isActive = d.state === 'ACTIVE';
+    const isRecovery = d.state === 'RECOVERY';
+    const isEnraged = isStartup || isLeap || isActive;
 
     ctx.save();
 
-    // Ground shadow
+    // 1. Ground shadow
     const shadowScale = Math.max(0.55, 1 - d.z * 0.22);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(sx, sy + 3, rPx * shadowScale, rPx * 0.58 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, sy + 4, rPx * 1.18 * shadowScale, rPx * 0.62 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Startup wind-up cue
-    if (d.state === 'STARTUP') {
+    // 2. Startup wind-up shockwave ring
+    if (isStartup) {
       const p = Math.min(1, d.stateFrame / Math.max(1, cfg.wsStartupFrames));
       ctx.strokeStyle = `rgba(0, 225, 255, ${0.5 + p * 0.5})`;
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3.8;
       ctx.beginPath();
-      ctx.arc(sx, sy, rPx * (1.9 - p * 0.65), 0, Math.PI * 2);
+      ctx.arc(sx, sy, rPx * (2.05 - p * 0.72), 0, Math.PI * 2);
       ctx.stroke();
-
-      ctx.font = '900 18px ui-sans-serif, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#081320';
-      ctx.fillText('!', sx + 1, sy - rPx - 19);
-      ctx.fillStyle = '#7de6ff';
-      ctx.fillText('!', sx, sy - rPx - 20);
     }
 
-    // Icicle Baron +25% DEF barrier bubble (echoing the blue shield aura in GT)
+    // 3. Icicle Baron +25% DEF barrier aura
     if (d.defBuffTimer > 0) {
-      ctx.fillStyle = 'rgba(110, 205, 255, 0.18)';
-      ctx.strokeStyle = 'rgba(165, 232, 255, 0.85)';
-      ctx.lineWidth = 2.4;
+      ctx.fillStyle = 'rgba(110, 205, 255, 0.14)';
+      ctx.strokeStyle = 'rgba(165, 232, 255, 0.78)';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.arc(sx, sy - liftY, rPx * 1.28 * airScale, 0, Math.PI * 2);
+      ctx.arc(sx, sy - liftY - u * 0.8, u * 1.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
 
-    // Body
-    const crouchY = d.state === 'STARTUP' ? 3 : 0;
-    const bodyY = sy - liftY + crouchY;
-    const bodyR = rPx * 0.9 * airScale;
+    // 4. Ripped Muscular Blue Oni Animated Sprite!
+    const stompBounce =
+      d.state === 'IDLE' ? Math.abs(Math.sin(phase)) * u * 0.15 * Math.min(1, speed + 0.1) : 0;
+    const crouchY = isStartup ? u * 0.18 : isActive ? u * 0.12 : 0;
+    const squashX = isStartup ? 1.12 : isActive ? 1.14 : isLeap ? 0.94 : 1.0;
+    const squashY = isStartup ? 0.88 : isActive ? 0.87 : isLeap ? 1.08 : 1.0;
+    const bodyBaseY = sy - liftY - stompBounce + crouchY;
+    const sway =
+      d.state === 'IDLE'
+        ? Math.sin(phase) * 0.08 * Math.min(1, speed + 0.15)
+        : isLeap
+          ? face * 0.18
+          : isActive
+            ? face * 0.12
+            : 0;
 
-    ctx.fillStyle = d.state === 'LEAP' || d.state === 'ACTIVE' ? '#38c7ff' : '#2575e6';
-    ctx.beginPath();
-    ctx.arc(sx, bodyY, bodyR, 0, Math.PI * 2);
-    ctx.fill();
+    const skinMain = isEnraged ? '#2ea8ff' : '#1f70e0';
+    const skinDark = isEnraged ? '#1668c4' : '#12469e';
+    const skinLight = isEnraged ? '#9be7ff' : '#65b4ff';
+    const outline = '#09152b';
 
-    ctx.strokeStyle = '#0b1c36';
-    ctx.lineWidth = 3.2;
-    ctx.stroke();
-    ctx.strokeStyle = '#dcf7ff';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    ctx.save();
+    ctx.translate(sx, bodyBaseY);
+    ctx.rotate(sway);
+    ctx.scale(face * squashX, squashY);
 
-    // Icicle Baron blade/shield directional indicator
-    const dirX = Math.cos(d.facing);
-    const dirY = Math.sin(d.facing);
-    ctx.strokeStyle = '#0c2138';
-    ctx.lineWidth = 5.5;
+    const legSwing = d.state === 'IDLE' ? Math.sin(phase) * u * 0.34 * Math.min(1.1, speed) : isLeap ? u * 0.25 : 0;
+    const armSwing = d.state === 'IDLE' ? Math.sin(phase) * u * 0.28 * Math.min(1.1, speed) : 0;
+
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = Math.max(2.2, u * 0.095);
+    ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
+
+    // --- Massive Stomping Muscular Blue Legs ---
+    // Back leg
+    ctx.fillStyle = skinDark;
     ctx.beginPath();
-    ctx.moveTo(sx + dirX * bodyR * 0.4, bodyY + dirY * bodyR * 0.4);
-    ctx.lineTo(sx + dirX * bodyR * 1.48, bodyY + dirY * bodyR * 1.48);
+    ctx.ellipse(-u * 0.28 - legSwing * 0.65, -u * 0.1, u * 0.25, u * 0.34, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // White ankle wrap
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(-u * 0.44 - legSwing * 0.65, u * 0.04, u * 0.32, u * 0.11);
+    ctx.strokeRect(-u * 0.44 - legSwing * 0.65, u * 0.04, u * 0.32, u * 0.11);
+
+    // Front leg
+    ctx.fillStyle = skinMain;
+    ctx.beginPath();
+    ctx.ellipse(u * 0.28 + legSwing * 0.65, -u * 0.08, u * 0.26, u * 0.34, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(u * 0.12 + legSwing * 0.65, u * 0.06, u * 0.33, u * 0.11);
+    ctx.strokeRect(u * 0.12 + legSwing * 0.65, u * 0.06, u * 0.33, u * 0.11);
+
+    // --- Classic Tiger-Stripe Loincloth / Shorts (トラ柄パンツ!!) ---
+    ctx.fillStyle = '#f5be2c';
+    ctx.beginPath();
+    ctx.ellipse(0, -u * 0.36, u * 0.62, u * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Jagged Black Tiger Stripes!
+    ctx.fillStyle = '#141414';
+    for (const sxOff of [-0.36, -0.1, 0.16, 0.38]) {
+      ctx.beginPath();
+      ctx.moveTo(u * sxOff, -u * 0.54);
+      ctx.lineTo(u * (sxOff + 0.11), -u * 0.36);
+      ctx.lineTo(u * (sxOff - 0.03), -u * 0.18);
+      ctx.lineTo(u * (sxOff - 0.08), -u * 0.36);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Rope waist belt
+    ctx.strokeStyle = '#fff3bf';
+    ctx.lineWidth = Math.max(2.4, u * 0.11);
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.58, -u * 0.56);
+    ctx.quadraticCurveTo(0, -u * 0.48, u * 0.58, -u * 0.56);
+    ctx.stroke();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = Math.max(2.2, u * 0.095);
+
+    // --- Back Massive Flexed Arm ---
+    ctx.fillStyle = skinDark;
+    const backArmY = isStartup || isLeap ? -u * 1.48 : isActive ? -u * 0.7 : -u * 0.96 - armSwing * 0.4;
+    const backArmX = isStartup || isLeap ? -u * 0.64 : -u * 0.84;
+    ctx.beginPath();
+    ctx.ellipse(backArmX, backArmY, u * 0.28, u * 0.34, isStartup || isLeap ? 0.5 : -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Back fist
+    ctx.beginPath();
+    ctx.arc(backArmX - u * 0.12, backArmY + (isStartup || isLeap ? -u * 0.26 : u * 0.24), u * 0.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = '#c4f4ff';
-    ctx.lineWidth = 3;
+    // --- MASSIVE V-TAPERED RIPPED MUSCULAR BLUE TORSO (ムキムキ大胸筋＆腹筋!!) ---
+    ctx.fillStyle = skinMain;
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.84, -u * 1.22);
+    ctx.quadraticCurveTo(0, -u * 1.46, u * 0.84, -u * 1.22);
+    ctx.lineTo(u * 0.56, -u * 0.52);
+    ctx.quadraticCurveTo(0, -u * 0.44, -u * 0.56, -u * 0.52);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
+
+    // Huge Boulder Shoulder Deltoids (肩メロン!!)
+    ctx.fillStyle = skinMain;
+    ctx.beginPath();
+    ctx.arc(-u * 0.74, -u * 1.14, u * 0.34, 0, Math.PI * 2);
+    ctx.arc(u * 0.74, -u * 1.14, u * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sculpted Bulging Pecs (大胸筋) + Bright Muscle Shine!
+    ctx.fillStyle = skinLight;
+    ctx.globalAlpha = 0.38;
+    ctx.beginPath();
+    ctx.ellipse(-u * 0.28, -u * 1.06, u * 0.24, u * 0.16, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(u * 0.28, -u * 1.06, u * 0.24, u * 0.16, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = skinDark;
+    ctx.lineWidth = Math.max(1.8, u * 0.08);
+    ctx.beginPath();
+    // Pecs lower contour
+    ctx.moveTo(-u * 0.56, -u * 0.94);
+    ctx.quadraticCurveTo(-u * 0.28, -u * 0.82, 0, -u * 0.96);
+    ctx.quadraticCurveTo(u * 0.28, -u * 0.82, u * 0.56, -u * 0.94);
+    // Center sternum & 6-pack abs lines!
+    ctx.moveTo(0, -u * 1.18);
+    ctx.lineTo(0, -u * 0.56);
+    ctx.moveTo(-u * 0.28, -u * 0.76);
+    ctx.lineTo(u * 0.28, -u * 0.76);
+    ctx.moveTo(-u * 0.24, -u * 0.64);
+    ctx.lineTo(u * 0.24, -u * 0.64);
+    ctx.stroke();
+
+    // --- FIERCE BLUE ONI HEAD (青鬼ヘッド＆ツノ!!) ---
+    const headY = -u * 1.56 + (isRecovery ? Math.sin(this.animTick * 0.25) * u * 0.05 : 0);
+    const headR = u * 0.48;
+
+    // Spiky Wild Ice-White Oni Hair behind horns
+    ctx.fillStyle = '#e0f7ff';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = Math.max(2, u * 0.085);
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.56, headY - u * 0.08);
+    ctx.lineTo(-u * 0.66, headY - u * 0.44);
+    ctx.lineTo(-u * 0.34, headY - u * 0.36);
+    ctx.lineTo(-u * 0.22, headY - u * 0.72);
+    ctx.lineTo(0, headY - u * 0.46);
+    ctx.lineTo(u * 0.22, headY - u * 0.74);
+    ctx.lineTo(u * 0.36, headY - u * 0.38);
+    ctx.lineTo(u * 0.64, headY - u * 0.42);
+    ctx.lineTo(u * 0.54, headY - u * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Oni Head Base
+    ctx.fillStyle = skinMain;
+    ctx.beginPath();
+    ctx.ellipse(0, headY, headR * 1.08, headR * 0.94, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // TWO CURVED SHARP ONI HORNS (鬼の角!!)
+    ctx.fillStyle = '#ffe066';
+    // Left Horn
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.32, headY - u * 0.3);
+    ctx.quadraticCurveTo(-u * 0.56, headY - u * 0.76, -u * 0.24, headY - u * 0.92);
+    ctx.quadraticCurveTo(-u * 0.26, headY - u * 0.62, -u * 0.08, headY - u * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Right Horn
+    ctx.beginPath();
+    ctx.moveTo(u * 0.14, headY - u * 0.34);
+    ctx.quadraticCurveTo(u * 0.34, headY - u * 0.62, u * 0.38, headY - u * 0.94);
+    ctx.quadraticCurveTo(u * 0.6, headY - u * 0.72, u * 0.38, headY - u * 0.28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Fierce Glowing Eyes & Angry Furrowed Brows
+    ctx.fillStyle = isEnraged ? '#ff4d6d' : '#ffe066';
+    ctx.beginPath();
+    ctx.ellipse(-u * 0.16, headY - u * 0.05, u * 0.13, u * 0.09, 0.22, 0, Math.PI * 2);
+    ctx.ellipse(u * 0.2, headY - u * 0.05, u * 0.13, u * 0.09, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Slit pupils
+    ctx.fillStyle = '#0a0d16';
+    ctx.beginPath();
+    ctx.arc(-u * 0.13, headY - u * 0.05, u * 0.045, 0, Math.PI * 2);
+    ctx.arc(u * 0.23, headY - u * 0.05, u * 0.045, 0, Math.PI * 2);
+    ctx.fill();
+    // Heavy furious brows
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = Math.max(2.6, u * 0.12);
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.34, headY - u * 0.2);
+    ctx.lineTo(-u * 0.02, headY - u * 0.08);
+    ctx.moveTo(u * 0.38, headY - u * 0.2);
+    ctx.lineTo(u * 0.06, headY - u * 0.08);
+    ctx.stroke();
+
+    // Snarling / Roaring Fanged Oni Mouth!
+    ctx.fillStyle = '#5c0b1b';
+    ctx.lineWidth = Math.max(1.8, u * 0.08);
+    ctx.beginPath();
+    if (isEnraged) {
+      ctx.ellipse(u * 0.04, headY + u * 0.22, u * 0.26, u * 0.18, 0, 0, Math.PI * 2);
+    } else {
+      ctx.roundRect ? ctx.roundRect(-u * 0.2, headY + u * 0.13, u * 0.46, u * 0.16, 4) : ctx.rect(-u * 0.2, headY + u * 0.13, u * 0.46, u * 0.16);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    // Two Sharp Upward Oni Fangs!
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.14, headY + u * 0.28);
+    ctx.lineTo(-u * 0.08, headY + u * 0.08);
+    ctx.lineTo(-u * 0.01, headY + u * 0.28);
+    ctx.moveTo(u * 0.09, headY + u * 0.28);
+    ctx.lineTo(u * 0.16, headY + u * 0.08);
+    ctx.lineTo(u * 0.23, headY + u * 0.28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Pulsing Red Anger Vein (怒りマーク💢) on forehead during STARTUP / LEAP!
+    if (isStartup || isLeap) {
+      ctx.strokeStyle = '#ff3b5c';
+      ctx.lineWidth = Math.max(2, u * 0.085);
+      const vx = -u * 0.32;
+      const vy = headY - u * 0.16;
+      ctx.beginPath();
+      ctx.moveTo(vx - 4, vy - 5);
+      ctx.quadraticCurveTo(vx - 1, vy - 1, vx - 5, vy + 2);
+      ctx.moveTo(vx + 4, vy - 5);
+      ctx.quadraticCurveTo(vx + 1, vy - 1, vx + 5, vy + 2);
+      ctx.stroke();
+    }
+
+    // --- Front Massive Arm + GIANT SPIKED ICE-IRON KANABO (氷の金棒!!) ---
+    let handX = u * 0.82;
+    let handY = -u * 0.88 + armSwing * 0.4;
+    let clubAng = -0.55 + armSwing * 0.015;
+    if (isStartup) {
+      // Wind-up: hoists the giant Ice Kanabo HIGH overhead!
+      handX = u * 0.56;
+      handY = -u * 1.66;
+      clubAng = -2.15;
+    } else if (isLeap) {
+      // Airborne dive: cocked overhead ready to crush!
+      handX = u * 0.62;
+      handY = -u * 1.54;
+      clubAng = -1.65;
+    } else if (isActive) {
+      // SMASHES the giant Ice Kanabo straight down into the arena floor!
+      handX = u * 0.92;
+      handY = -u * 0.42;
+      clubAng = 0.58;
+    }
+
+    // Front huge bicep/forearm
+    ctx.fillStyle = skinMain;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = Math.max(2.2, u * 0.095);
+    ctx.beginPath();
+    ctx.ellipse((u * 0.72 + handX) * 0.5, (-u * 1.08 + handY) * 0.5, u * 0.28, u * 0.34, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Giant Spiked Ice-Iron Kanabo Club!
+    ctx.save();
+    ctx.translate(handX, handY);
+    ctx.rotate(clubAng);
+    const clubLen = u * 1.85;
+    // Wooden/iron grip + thick club barrel
+    ctx.fillStyle = isEnraged ? '#4fd8ff' : '#2d4b73';
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = Math.max(2, u * 0.09);
+    ctx.beginPath();
+    ctx.moveTo(-u * 0.08, -u * 0.14);
+    ctx.lineTo(clubLen * 0.92, -u * 0.3);
+    ctx.quadraticCurveTo(clubLen * 1.05, 0, clubLen * 0.92, u * 0.3);
+    ctx.lineTo(-u * 0.08, u * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gleaming ice-iron studs/spikes along the Kanabo!
+    ctx.fillStyle = '#e0faff';
+    for (const frac of [0.38, 0.62, 0.84]) {
+      const cx = clubLen * frac;
+      ctx.beginPath();
+      ctx.moveTo(cx - u * 0.08, -u * 0.22);
+      ctx.lineTo(cx, -u * 0.44);
+      ctx.lineTo(cx + u * 0.08, -u * 0.24);
+      ctx.moveTo(cx - u * 0.08, u * 0.22);
+      ctx.lineTo(cx, u * 0.44);
+      ctx.lineTo(cx + u * 0.08, u * 0.24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Front clutching fist
+    ctx.fillStyle = skinLight;
+    ctx.beginPath();
+    ctx.arc(handX, handY, u * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore(); // end Blue Oni sprite transform
+
+    // Startup "!" warning badge above horns
+    if (isStartup) {
+      ctx.font = '900 20px ui-sans-serif, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#081320';
+      ctx.fillText('!', sx + 1.5, bodyBaseY - u * 2.52);
+      ctx.fillStyle = '#7de6ff';
+      ctx.fillText('!', sx, bodyBaseY - u * 2.54);
+    }
 
     // Nameplate
-    ctx.font = '800 11px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = '800 10.5px ui-sans-serif, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#081220';
-    ctx.fillText('DAISY', sx + 1, sy + rPx + 15);
+    ctx.fillText('青鬼デイジー', sx + 1, sy + rPx + 14);
     ctx.fillStyle = '#d6f5ff';
-    ctx.fillText('DAISY', sx, sy + rPx + 14);
+    ctx.fillText('青鬼デイジー', sx, sy + rPx + 13);
 
-    // Overhead WS cooldown bar
-    const barW = Math.max(44, ts * 1.1);
+    // Overhead WS cooldown bar (clears horns & hair cleanly!)
+    const barW = Math.max(46, ts * 1.15);
     const barH = 5.5;
     const bx = sx - barW / 2;
-    const by = bodyY - bodyR - 15;
+    const by = bodyBaseY - u * 2.68;
     const cdRatio =
       d.state !== 'IDLE'
         ? 1
@@ -788,7 +1539,7 @@ export class ArenaRenderer {
         ctx.setLineDash([3, 3]);
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.arc(tx, ty, rPx * 0.85, 0, Math.PI * 2);
+        ctx.arc(tx, ty, rPx * 0.9, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -922,7 +1673,7 @@ export class ArenaRenderer {
       const pw = tw + 16;
       const ph = 22;
       const bx = px - pw / 2;
-      const by = py - ts * 1.15 - ph;
+      const by = py - ts * 1.48 - ph;
       ctx.fillStyle = 'rgba(8, 18, 28, 0.9)';
       ctx.strokeStyle = arrowColor;
       ctx.lineWidth = 1.6;
