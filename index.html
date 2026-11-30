@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Guardian Tales — デイジー WS 回避シミュレーター</title>
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./styles.css?v=0.9.0" />
+    <link rel="stylesheet" href="./styles.css?v=0.9.1" />
   </head>
   <body>
     <div id="app" class="app-shell">
@@ -54,7 +54,7 @@
                     class="version-badge version-btn"
                     title="タップして最新バージョンを確認・再読み込み"
                   >
-                    v0.9.0
+                    v0.9.1
                   </button>
                 </div>
                 <div class="gt-quick-bar">
@@ -170,6 +170,21 @@
                 <span class="pad-icon">❄</span>
                 <span class="pad-label">即WS</span>
               </button>
+            </div>
+
+            <!-- Match Start Overlay (Unlocks iOS/Browser Audio so BGM starts right on match start!) -->
+            <div id="start-overlay" class="start-overlay visible" aria-live="polite">
+              <div class="start-card">
+                <div class="start-badge">ARENA 1v1</div>
+                <h2>READY TO FIGHT</h2>
+                <p>タップした瞬間からBGM＆効果音と同時に試合がスタートします</p>
+                <div class="start-actions">
+                  <button id="btn-start-match" class="btn btn-start-primary">
+                    ⚔️ タップして試合開始
+                  </button>
+                  <button id="btn-start-muted" class="btn btn-xs">🔇 BGMなしで開始</button>
+                </div>
+              </div>
             </div>
 
             <!-- Portrait Mobile Prompt Overlay -->
@@ -334,6 +349,6 @@
       </main>
     </div>
 
-    <script type="module" src="./src/main.js?v=0.9.0"></script>
+    <script type="module" src="./src/main.js?v=0.9.1"></script>
   </body>
 </html>

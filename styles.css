@@ -742,6 +742,85 @@ button,
 }
 
 /* =====================================================
+   Match Start Overlay (Syncs Audio Unlock + Match Start)
+   ===================================================== */
+.start-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  background: rgba(8, 13, 24, 0.62);
+  backdrop-filter: blur(3px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.start-overlay.visible {
+  display: flex;
+}
+
+.start-card {
+  max-width: 330px;
+  width: 100%;
+  background: rgba(15, 23, 40, 0.94);
+  border: 2px solid rgba(88, 208, 255, 0.65);
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  text-align: center;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.65);
+}
+
+.start-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(88, 208, 255, 0.18);
+  color: var(--accent-ice);
+  border: 1px solid rgba(88, 208, 255, 0.48);
+  margin-bottom: 6px;
+}
+
+.start-card h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #f0f9ff;
+}
+
+.start-card p {
+  margin: 0 0 14px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.start-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-start-primary {
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 800;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #28a4f0, #1c6fd6);
+  border: 1.5px solid #96e4ff;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(40, 164, 240, 0.45);
+}
+
+.btn-start-primary:active {
+  transform: scale(0.97);
+}
+
+/* =====================================================
    Portrait Mobile Rotate Prompt
    ===================================================== */
 .rotate-overlay {

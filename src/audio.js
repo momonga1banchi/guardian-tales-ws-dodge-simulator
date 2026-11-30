@@ -220,15 +220,17 @@ export class SoundFX {
     }
   }
 
-  buildReverbImpulse(ctx, seconds = 1.15, decay = 2.9) {
+  buildReverbImpulse(ctx, seconds = 0.85) {
     const sr = ctx.sampleRate || 44100;
     const len = Math.floor(sr * seconds);
     const impulse = ctx.createBuffer(2, len, sr);
+    const decayFactor = Math.exp(-5.5 / len);
     for (let ch = 0; ch < 2; ch++) {
       const data = impulse.getChannelData(ch);
+      let env = 1.0;
       for (let i = 0; i < len; i++) {
-        const env = Math.pow(1 - i / len, decay);
         data[i] = (Math.random() * 2 - 1) * env;
+        env *= decayFactor;
       }
     }
     return impulse;
@@ -269,7 +271,7 @@ export class SoundFX {
       // Stereo rock hall reverb send
       if (typeof this.ctx.createConvolver === 'function') {
         const convolver = this.ctx.createConvolver();
-        convolver.buffer = this.buildReverbImpulse(this.ctx, 1.15, 2.9);
+        convolver.buffer = this.buildReverbImpulse(this.ctx, 0.85);
         const revFilter = this.ctx.createBiquadFilter();
         revFilter.type = 'lowpass';
         revFilter.frequency.value = 3400;
@@ -516,7 +518,7 @@ export class SoundFX {
     if (!this.ctx || this.ctx.state !== 'running') return;
 
     this.bgmRunning = true;
-    this.bgmNextStepTime = this.ctx.currentTime + 0.04;
+    this.bgmNextStepTime = this.ctx.currentTime + 0.012;
     this.updateBgmGain();
 
     const scheduleAheadSec = 0.14;
@@ -1111,5 +1113,10 @@ export class SoundFX {
   playPerfectDodge() {
     this.playTone(660, 990, 0.12, 'triangle', 0.2);
     setTimeout(() => this.playTone(990, 1320, 0.16, 'triangle', 0.18), 75);
+  }
+
+  playMatchStart() {
+    this.playTone(587.3, 880, 0.11, 'triangle', 0.2);
+    setTimeout(() => this.playTone(880, 1174.6, 0.18, 'triangle', 0.2), 90);
   }
 }

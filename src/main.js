@@ -5,12 +5,12 @@ import {
   DEFAULT_TOUCH_LAYOUT,
   PRESETS,
   STORAGE_KEY,
-} from './config.js?v=0.9.0';
-import { DodgeSimulationEngine } from './engine.js?v=0.9.0';
-import { ArenaRenderer } from './renderer.js?v=0.9.0';
-import { InputManager } from './input.js?v=0.9.0';
-import { SoundFX } from './audio.js?v=0.9.0';
-import { DemoPlayerController } from './demo.js?v=0.9.0';
+} from './config.js?v=0.9.1';
+import { DodgeSimulationEngine } from './engine.js?v=0.9.1';
+import { ArenaRenderer } from './renderer.js?v=0.9.1';
+import { InputManager } from './input.js?v=0.9.1';
+import { SoundFX } from './audio.js?v=0.9.1';
+import { DemoPlayerController } from './demo.js?v=0.9.1';
 
 const SLIDER_GROUPS = {
   'sliders-camera-pad': [
@@ -173,6 +173,7 @@ function installMobileTouchGuards(stageWrapper, touchOverlayEl) {
           isEditable(e.target) ||
           e.target.closest?.('.gt-hud') ||
           e.target.closest?.('.rotate-card') ||
+          e.target.closest?.('.start-card') ||
           e.target.closest?.('.layout-edit-banner') ||
           e.target.closest?.('.demo-banner')
         ) {
@@ -281,6 +282,9 @@ const btnFullscreen = document.getElementById('btn-fullscreen');
 const rotateOverlay = document.getElementById('rotate-overlay');
 const btnRotateLandscape = document.getElementById('btn-rotate-landscape');
 const btnDismissRotate = document.getElementById('btn-dismiss-rotate');
+const startOverlay = document.getElementById('start-overlay');
+const btnStartMatch = document.getElementById('btn-start-match');
+const btnStartMuted = document.getElementById('btn-start-muted');
 const layoutEditBanner = document.getElementById('layout-edit-banner');
 const selectSpeed = document.getElementById('select-speed');
 const selectMoveMode = document.getElementById('select-move-mode');
@@ -380,12 +384,48 @@ window.addEventListener('pageshow', (e) => {
 });
 
 let portraitDismissed = false;
+let matchStarted = false;
 let layoutEditMode = false;
 let wasPausedBeforeEdit = false;
 let padWasVisibleBeforeDemo = false;
 
+// Keep simulation paused until user taps "試合開始" so audio unlocks & plays on frame 0 of the match!
+engine.paused = true;
+
+function beginMatch({ muteBgm = false, forceBgmOn = false } = {}) {
+  if (matchStarted) return;
+  matchStarted = true;
+  if (startOverlay) {
+    startOverlay.classList.remove('visible');
+  }
+  if (muteBgm) {
+    engine.updateConfig({ bgmEnabled: false });
+    sfx.setBgmEnabled(false, true);
+    syncControlsFromConfig();
+    saveConfig(engine.config);
+  } else {
+    if (forceBgmOn && !engine.config.bgmEnabled) {
+      engine.updateConfig({ bgmEnabled: true });
+      syncControlsFromConfig();
+      saveConfig(engine.config);
+    }
+    sfx.unlockFromGesture();
+    if (engine.config.bgmEnabled) {
+      sfx.setBgmEnabled(true, true);
+    }
+    sfx.playMatchStart();
+  }
+  engine.paused = false;
+  btnPause.textContent = '⏸';
+  btnPause.classList.remove('active');
+  sfx.setBgmDucking(false);
+}
+
 function setDemoMode(enabled) {
   const next = Boolean(enabled);
+  if (next && !matchStarted) {
+    beginMatch({ forceBgmOn: false });
+  }
   if (next && layoutEditMode) {
     setLayoutEditMode(false);
   }
@@ -417,6 +457,10 @@ function setDemoMode(enabled) {
 }
 
 function togglePause() {
+  if (!matchStarted) {
+    beginMatch({ forceBgmOn: false });
+    return;
+  }
   engine.paused = !engine.paused;
   btnPause.textContent = engine.paused ? '▶' : '⏸';
   btnPause.classList.toggle('active', engine.paused);
@@ -858,6 +902,22 @@ if (btnDismissRotate) {
     scheduleResize();
   });
 }
+
+if (btnStartMatch) {
+  btnStartMatch.addEventListener('click', () => beginMatch({ muteBgm: false, forceBgmOn: true }));
+}
+
+if (btnStartMuted) {
+  btnStartMuted.addEventListener('click', () => beginMatch({ muteBgm: true }));
+}
+
+// Allow PC users to start immediately with Enter or Space on the start overlay
+window.addEventListener('keydown', (e) => {
+  if (!matchStarted && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault();
+    beginMatch({ muteBgm: false, forceBgmOn: true });
+  }
+});
 
 document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
   if (layoutEditMode) setLayoutEditMode(false);
